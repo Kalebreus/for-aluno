@@ -1,9 +1,15 @@
 import { basic } from './content/basic.js'
 import { middle } from './content/middle.js'
 import { advanced } from './content/advanced.js'
+import { setup } from './content/setup.js'
+import { types2 } from './content/types2.js'
+import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
 import { icon } from './icons.js'
-import { tutor, initTutor, dismissTutor, nextFact, speak, react, setMotion } from './yumi.js'
+import { tutor, initTutor, dismissTutor, nextFact, speak, react, setMotion, switchYumi, selectMaterial } from './yumi.js'
+
+import { startRotation,names } from './rotation.js'
+import { activities, thumbnail } from './motions.js'
 
 const $ = (s, el=document) => el.querySelector(s)
 const $$ = (s, el=document) => [...el.querySelectorAll(s)]
@@ -11,7 +17,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [...basic,...middle,...advanced]
+const modules = [basic[0],setup,basic[1],types2,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -23,6 +30,24 @@ const link = (url,content,classes='')=>`<a class="${classes}" href="${escape(url
 const initial = ()=>({name:'Aluno',done:[],saved:[],stars:{},notes:{},days:[],answers:{},drafts:{},last:null,theme:0,quiet:false})
 let data=initial(), persisted=true
 try {Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'))} catch {persisted=false}
+// Os identificadores das capas acompanham os módulos mesmo quando a ordem muda.
+const previousIds=Array.isArray(data.moduleIds)?data.moduleIds:[0,1,2,3,4,5,6,7,8]
+if(previousIds.join()!==artIds.join()){
+ const remap=index=>artIds.indexOf(previousIds[index])
+ const move=id=>id==null?null:remap(Math.floor(id/4))*4+id%4
+ data.done=data.done.map(move)
+ data.last=move(data.last)
+ data.saved=data.saved.map(key=>{
+   const id=Number(key.slice(1))
+   if(key[0]==='m')return 'm'+remap(id)
+   return key[0]==='l'?'l'+move(id):key
+ })
+ for(const field of ['answers','stars','drafts','notes']){
+   data[field]=Object.fromEntries(Object.entries(data[field]).map(([id,value])=>[move(Number(id)),value]))
+ }
+ data.moduleIds=artIds
+ if(persisted)try{localStorage.setItem(key,JSON.stringify(data))}catch{persisted=false}
+}
 let toastTimer, route, item, tab, filter, search='', rail=0, currentLesson
 const save=()=>{
   try {localStorage.setItem(key,JSON.stringify(data));persisted=true}
@@ -35,6 +60,18 @@ function notice(message){
   el.classList.add('active')
   toastTimer=setTimeout(()=>el.classList.remove('active'),3300)
 }
+let countdown
+const rotation=startRotation(({current},previous)=>{
+ if(!previous)return
+ switchYumi(current)
+ if(dialog.open&&$('.actions-grid')){
+  const focus=dialog.querySelector(':focus')?.dataset
+  animationMenu()
+  const selector=focus?.move?'[data-move="'+focus.move+'"]':focus?.look?'[data-look="'+focus.look+'"]':'[data-action="close"]'
+  dialog.querySelector(selector)?.focus({preventScroll:true})
+ }
+})
+dialog.addEventListener('close',()=>clearInterval(countdown))
 const done=id=>data.done.includes(id)
 const saved=id=>data.saved.includes(id)
 const count=mi=>modules[mi].lessons.filter((l,i)=>done(mi*4+i)).length
@@ -75,6 +112,7 @@ function header(){
       <strong>${escape(data.name)}</strong>
       <button data-action="edit">${icon('user-round',18)}Meu perfil</button>
       <a href="#favoritos">${icon('bookmark',18)}Favoritos</a>
+      <button data-action="animations" aria-haspopup="dialog">${icon('sparkles',18)}Duas Yumis</button>
       <button data-action="settings">${icon('settings',18)}Preferências</button>
     </div></div></div></div>`
 }
@@ -95,15 +133,21 @@ function bookmark(id,labels=['Favoritar','Remover dos favoritos'],cls=''){
   const active=saved(id)
   return `<button class="bookmark ${cls} ${active?'marked':''}" aria-label="${labels[Number(active)]}" aria-pressed="${active}" title="${labels[Number(active)]}" data-action="bookmark" data-id="${id}">${icon('bookmark',19,active?'solid':'')}<span>${active?'Favoritado':'Favoritar'}</span></button>`
 }
-const art=i=>`<div class="art art-${i}" style="--x:${i%3*50}%;--y:${Math.floor(i/3)*50}%" aria-hidden="true"></div>`
+function art(i){
+ const cover=artIds[i]
+ const extra=cover>=9
+ const x=typeof cover==='string'?0:cover%3*50
+ const y=typeof cover==='string'||extra?0:Math.floor(cover/3)*50
+ return `<div class="art art-${cover}${extra?' expanded':''}" style="--x:${x}%;--y:${y}%" aria-hidden="true">${extra?'<span></span>':''}</div>`
+}
 const stat=(name,label)=>`<span class="stat">${icon(name,17)}${label}</span>`
 function moduleCard(i){
   const mod=modules[i], pct=count(i)*25
   return `<article class="module-card panel">
-    <a href="#modulo/${i+1}" class="course-link">
+    <a href="#modulo/${i+1}" class="course-link" data-fact="${escape(mod.lessons[0].fact)}">
       ${art(i)}
       <div class="card-info">
-        <div class="card-top"><span class="eyebrow">Módulo ${pad(i+1)}</span>${pct===100?`<span class="tag complete">${icon('circle-check',15)} Concluído</span>`:`<span class="tag level${Math.floor(i/3)}">${mod.level}</span>`}</div>
+        <div class="card-top"><span class="eyebrow">Módulo ${pad(i+1)}</span>${pct===100?`<span class="tag complete">${icon('circle-check',15)} Concluído</span>`:`<span class="tag level${levels.indexOf(mod.level)}">${mod.level}</span>`}</div>
         <h3>${mod.title}</h3>
         <div class="meta">${stat('book-open','4 aulas')}<i></i>${stat('clock-3',minutes(i)+' min')}</div>
         <div class="little-progress">${bar(pct)}<b>${pct}%</b></div>
@@ -147,7 +191,7 @@ function trail(){
 const resourceTypes={Sites:['globe','Site'],Livros:['book-open','Livro'],YouTube:['youtube','YouTube']}
 function resourceCard(r,i){
  const [ic,label]=resourceTypes[r.type]
- return `<article class="panel resource">
+ return `<article class="panel resource" data-resource="${r.type}">
    <div class="res-top"><span class="tile ${r.type}">${icon(ic,25)}</span><span>${label} · ${r.lang}</span>${bookmark('r'+i,['Favoritar '+escape(r.title),'Remover material dos favoritos'])}</div>
    ${link(r.url,`<h3>${escape(r.title)}${icon('external-link',17)}</h3><p>${escape(r.description)}</p><span>${escape(r.author)}</span>`)}
   </article>`
@@ -185,14 +229,19 @@ function modulePage(){
 }
 
 function achievements(){
+ const levelProgress=level=>{
+  const group=modules.filter(m=>m.level===level)
+  return [group.filter(m=>count(modules.indexOf(m))===4).length,group.length]
+ }
  const badges=[
   ['star','Primeiro passo','Conclua uma aula.',data.done.length,1],
   ['book-open','Página virada','Termine um módulo.',completedModules(),1],
   ['lightbulb','De olho nos tipos','Acerte 5 perguntas.',correct(),5],
-  ['code-xml','Fundamentos','Conclua os módulos básicos.',[0,1,2].filter(i=>count(i)===4).length,3],
-  ['layers-3','Explorador','Conclua os módulos intermediários.',[3,4,5].filter(i=>count(i)===4).length,3],
+  ['code-xml','Fundamentos','Conclua os módulos básicos.',...levelProgress('Básico')],
+  ['layers-3','Explorador','Conclua os módulos intermediários.',...levelProgress('Intermediário')],
   ['calendar-days','Dedicação','Estude em 7 dias diferentes.',data.days.length,7],
-  ['award','Na prática','Conclua o projeto final.',count(8),4],
+  ['award','Na prática','Conclua o catálogo de livros.',count(modules.indexOf(advanced[2])),4],
+  ['clipboard-check','Plano em ação','Conclua o projeto integrador.',count(modules.indexOf(practice[2])),4],
   ['trophy','Mestre em TypeScript','Conclua a trilha inteira.',data.done.length,lessons.length],
   ['gem','Precisão','Acerte todas as perguntas.',correct(),lessons.length],
  ]
@@ -206,9 +255,12 @@ function achievements(){
 function playground(code){
  return 'https://www.typescriptlang.org/pt/play/'+(window.LZString?'#code/'+window.LZString.compressToEncodedURIComponent(code):'')
 }
-function withContext(code,section,practice=false){
- if(item<12 || item===28 || (practice && item<24))return code
- const blocks=lessons.slice(item>=32?32:item,item+1).flatMap(l=>
+const usesLocalFiles=()=>modules[currentLesson.mi]===advanced[1]&&currentLesson.li===0
+function withContext(code,section,isSolution=false){
+ const mod=modules[currentLesson.mi]
+ if(mod.level==='Básico'||usesLocalFiles()||(isSolution&&mod.level==='Intermediário'))return code
+ const cumulative=mod===advanced[2]||mod===practice[2]
+ const blocks=lessons.slice(cumulative?item-currentLesson.li:item,item+1).flatMap(l=>
    l.sections.slice(0,l.id===item?section:undefined)
      .filter(s=>s.code && (!s.language||s.language==='TypeScript')).map(s=>s.code))
  return [...blocks,code].join('\n\n')
@@ -219,7 +271,7 @@ function codeBlock(code,lang='TypeScript',section){
  const grammar=window.Prism?.languages[syntax]
  const highlighted=grammar?window.Prism.highlight(code,grammar,syntax):escape(code)
  return `<div class="snippet">
-   <div><span>${label}</span>${syntax==='typescript' && item!==28?link(playground(withContext(code,section,section===undefined)),'Playground '+icon('external-link',15)):''}
+   <div><span>${label}</span>${syntax==='typescript' && !usesLocalFiles()?link(playground(withContext(code,section,section===undefined)),'Playground '+icon('external-link',15)):''}
    <button data-action="copy" title="Copiar código">${icon('copy',16)}Copiar</button></div>
    <pre tabindex="0"><code>${highlighted}</code></pre></div>`
 }
@@ -249,7 +301,7 @@ function lessonBody(){
      <p>${rich(l.exercise)}</p>
      <label for="draft">Seu código</label>
      <textarea id="draft" spellcheck="false" autocapitalize="off" rows="5" placeholder="// Escreva sua solução em TypeScript">${escape(data.drafts[item]||'')}</textarea>
-     <div class="practice-tools"><small id="draft-status">${data.drafts[item]?'Rascunho salvo neste navegador.':''}</small>${item===28?'Use os dois arquivos locais desta aula.':link(playground(withContext(data.drafts[item]||'',undefined,true)),'Testar no Playground '+icon('external-link',16),'text-link try-code')}</div>
+     <div class="practice-tools"><small id="draft-status">${data.drafts[item]?'Rascunho salvo neste navegador.':''}</small>${usesLocalFiles()?'Use os dois arquivos locais desta aula.':link(playground(withContext(data.drafts[item]||'',undefined,true)),'Testar no Playground '+icon('external-link',16),'text-link try-code')}</div>
      <details><summary>Ver uma solução</summary>${codeBlock(l.solution)}</details>
    </section>
    <section id="quiz">${quizBlock()}</section>
@@ -320,7 +372,7 @@ function render(top=true){
    route=Object.hasOwn(pages,slug)?slug:'inicio'
    if((route==='modulo'&&!modules[item])||(route==='aula'&&!lessons[item]))route='trilha'
    filter='Todos';search='';tab='info'
-   if(route==='inicio')rail=Math.min(6,Math.floor(resume()/12)*3)
+   if(route==='inicio')rail=Math.floor(resume()/4)
  }
  document.documentElement.classList.toggle('still',data.quiet)
  header()
@@ -336,7 +388,7 @@ function render(top=true){
  const start=route==='aula'?item:route==='modulo'?item*4:resume()
  const facts=lessons.slice(start).concat(lessons.slice(0,start)).map(l=>l.fact)
  if(top){window.scrollTo(0,0);main.focus({preventScroll:true})}
- initTutor(facts,progress(),notice,{route,item,paused:data.quiet,done:data.done.length,stars:data.saved.length,tab,top})
+ initTutor(facts,progress(),notice,{route,item,paused:data.quiet,done:data.done.length,stars:data.saved.length,tab,top,filter,look:rotation.active})
 }
 function modal(title,content){
  dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${title}</h2><button data-action="close" class="round" aria-label="Fechar">${icon('x',20)}</button></div>${content}`
@@ -358,6 +410,26 @@ function openProfile(){
    <button class="button primary">Salvar perfil</button>
  </form>`)
 }
+function animationMenu(){
+ const looks=['bunny','classic']
+ clearInterval(countdown)
+ modal('Duas Yumis',`
+  <p>As mentoras trocam de lugar a cada 30 minutos. <br>Próxima troca em <b id="remaining" role="timer">${rotation.remaining()}</b>.</p>
+  <div class="outfits" role="group" aria-label="Escolher mentora">
+   ${looks.map(key=>`<button type="button" aria-pressed="${rotation.active===key}" data-action="look" data-look="${key}">${thumbnail(key)}<span>${names[key]}<small>${rotation.active===key?'Com você':'Trocar agora'}</small></span></button>`).join('')}
+  </div>
+  <h3 id="actions-heading">Animações da ${names[rotation.active]}</h3>
+  <div class="actions-grid" role="group" aria-labelledby="actions-heading">
+   ${Object.entries(activities).map(([key,[label]])=>`<button type="button" data-action="perform" data-move="${key}">${thumbnail(rotation.active,key)}<span>${label}</span></button>`).join('')}
+  </div>
+  ${data.quiet||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'<p class="motion-note">Movimentos pausados. Você pode escolher uma pose estática.</p>':''}
+ `)
+ countdown=setInterval(()=>{
+  const label=$('#remaining')
+  if(!dialog.open||!label)clearInterval(countdown)
+  else label.textContent=rotation.remaining()
+ },1000)
+}
 function openSettings(){
  modal('Preferências',`<label class="motion"><input type="checkbox" id="quiet" ${data.quiet?'checked':''}> Pausar a caminhada e as animações da Yumi</label>
   <p>Seu progresso, favoritos, comentários e rascunhos ficam armazenados neste navegador.</p>
@@ -375,7 +447,7 @@ function finish(){
  }else data.done=data.done.filter(id=>id!==item)
  save()
  render(false)
- if(completing)react('cheer',progress()===100?'Trilha completa! Você foi até o fim!':count(currentLesson.mi)===4?'Módulo completo! Parabéns por terminar as quatro aulas.':'Boa! Você concluiu mais uma aula.')
+ if(completing)react(count(currentLesson.mi)===4?'stars':'cheer',progress()===100?'Trilha completa! Você foi até o fim!':count(currentLesson.mi)===4?'Módulo completo! Parabéns por terminar as quatro aulas.':'Boa! Você concluiu mais uma aula.')
  if(completing)notice(progress()===100?'Parabéns! Você concluiu a trilha de TypeScript.':count(currentLesson.mi)===4?'Módulo completo! Veja suas conquistas.':'Aula concluída! Seu progresso foi atualizado.')
  else notice('Aula marcada como pendente.')
 }
@@ -420,6 +492,19 @@ document.addEventListener('click',e=>{
    case 'bookmark':mark(btn);break
    case 'edit':openProfile();break
    case 'settings':openSettings();break
+   case 'animations':animationMenu();break
+   case 'look':
+     dialog.close()
+     if(rotation.active===d.look)break
+     // A escolha manual antecipa o próximo turno.
+   case 'swap':
+     rotation.swap()
+     notice(names[rotation.active]+' assumiu pelos próximos 30 minutos.')
+     break
+   case 'perform':
+     dialog.close()
+     react(d.move,activities[d.move][1])
+     break
    case 'ask-reset':
      modal('Reiniciar progresso?',`<p>As aulas ficarão pendentes. A sequência, as respostas e as conquistas serão apagadas. Seus favoritos, comentários, avaliações e rascunhos serão mantidos.</p><div class="controls"><button data-action="close" class="button secondary">Cancelar</button><button data-action="reset" class="button primary">Reiniciar</button></div>`)
      break
@@ -437,8 +522,8 @@ document.addEventListener('click',e=>{
      break
    }
    case 'close':dialog.close();break
-   case 'filter':filter=d.value;updateResults();react(route==='biblioteca'?'read':'point',({Livros:'Que tal um capítulo por dia?',Sites:'O Playground deixa você testar os exemplos na hora.',YouTube:'Pause o vídeo e escreva o código comigo!',Básico:'Comece por variáveis e tipos.',Intermediário:'Vamos explorar classes e genéricos?',Avançado:'No último módulo, você vai testar seu próprio catálogo de livros.'})[filter]||'Vamos escolher o próximo assunto?');break
-   case 'clear':filter='Todos';search='';$('#search').value='';updateResults();break
+   case 'filter':filter=d.value;updateResults();react(route==='biblioteca'?selectMaterial(filter):'point',({Livros:'Que tal um capítulo por dia?',Sites:'O Playground deixa você testar os exemplos na hora.',YouTube:'Pause o vídeo e escreva o código comigo!',Básico:'Comece por variáveis e tipos.',Intermediário:'Vamos explorar classes e genéricos?',Avançado:'No projeto integrador, você vai construir um plano de estudos.'})[filter]||'Vamos escolher o próximo assunto?');break
+   case 'clear':filter='Todos';search='';$('#search').value='';updateResults();if(route==='biblioteca')selectMaterial(filter);break
    case 'pause-yumi':
      data.quiet=!data.quiet
      setMotion(data.quiet)

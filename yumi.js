@@ -2,6 +2,8 @@ import {icon} from './icons.js'
 
 const heart = '<svg aria-hidden="true" class="pixel-heart" viewBox="0 0 13 11" shape-rendering="crispEdges"><path fill="#b62a6a" d="M1 1h1V0h3v1h1v1h1V1h1V0h3v1h1v1h1v3h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="#ff5083" d="M1 2h1V1h3v1h1v1h1V2h1V1h3v1h1v3h-2v1H9v1H8v1H7v1H6V8H5V7H4V6H3V5H2V4H1z"/><path fill="#ffbdc7" d="M2 2h2v1H3v1H2z"/></svg>'
 import { Companion } from './stage.js'
+import { portrait } from './motions.js'
+import { names,other } from './rotation.js'
 
 export function tutor(){
  return `<aside class="tutor" data-pose="wave" aria-label="Yumi, sua tutora">
@@ -10,7 +12,7 @@ export function tutor(){
     <span class="actor">
      <svg class="still-art" viewBox="0 0 376 624" aria-hidden="true">
       <g class="cel" transform="translate(-426 0)">
-       <image width="1254" height="1254" href="assets/yumi-poses.png" />
+       <image width="1254" height="1254" data-src="assets/yumi-poses.png" />
        <g class="face" transform="translate(392 0)" shape-rendering="crispEdges">
         <g class="eyelids">
          <path fill="#ffc4b8" d="M170 154l15-11 13 3 10 7-2 16-18 6-11-8zM219 145l13-11 24-2-4 21-15 9-14-2z"/>
@@ -24,7 +26,7 @@ export function tutor(){
        </g>
       </g>
      </svg>
-     <svg class="walk-art" viewBox="59 8 290 480" aria-hidden="true"><image width="1536" height="1024" href="assets/passos.png"/></svg>
+     <svg class="walk-art" viewBox="59 8 290 480" aria-hidden="true"><image width="1536" height="1024" data-src="assets/passos.png"/></svg>
     </span>
     <span class="burst" aria-hidden="true">${heart}${heart}${heart}</span>
    </button>
@@ -35,6 +37,10 @@ export function tutor(){
       <button class="sound freeze" type="button" data-action="pause-yumi" aria-label="Pausar movimentos da Yumi" title="Pausar movimentos da Yumi">${icon('pause',15)}</button>
     </div>
     <button class="phrase" type="button" data-action="fact" title="Próxima curiosidade"><span id="speech"></span><i aria-hidden="true"></i></button>
+    <div class="yumi-tools">
+     <button type="button" class="wardrobe" data-action="animations" aria-haspopup="dialog">${icon('sparkles',14)} Animações</button>
+     <button type="button" class="partner" data-action="swap"></button>
+    </div>
    </div>
  </aside>`
 }
@@ -86,19 +92,8 @@ function say(message){
  line().textContent=message
 }
 function describe(tile){
- const hints=[
-  'O TypeScript surgiu na Microsoft em 2012.',
-  'Você sabia? O tipo number serve para inteiros e decimais.',
-  'Uma função pode receber outra função como argumento.',
-  'Cada valor de texto pode ser um tipo. Até o meu nome!',
-  'Uma classe também dá nome ao tipo das suas instâncias.',
-  'O T dos genéricos é uma convenção. Você pode usar Item.',
-  'O tipo Readonly protege seu código durante a compilação.',
-  'Recebeu dados de uma API? Valide antes de usar.',
-  'No projeto final, vamos criar e testar um catálogo de livros.'
- ]
  const link=tile.querySelector('.course-link')
- if(link) say(hints[Number(link.hash.split('/')[1])-1])
+ if(link) say(link.dataset.fact)
  else if(tile.matches('.snippet'))say('Experimente prever o resultado antes de executar o código.')
  else if(tile.matches('.badge'))say(tile.classList.contains('won')?'Essa conquista já é sua!':tile.querySelector('p').textContent)
  else if(tile.matches('.resource')){
@@ -112,7 +107,7 @@ export function dismissTutor(){
  guide?.leave()
 }
 export function initTutor(list,progress,notify,context){
- if(!guide)guide=new Companion(document.querySelector('.tutor'),describe)
+ if(!guide||guide.root!==document.querySelector('.tutor'))guide=new Companion(document.querySelector('.tutor'),describe)
  facts=list
  index=-1
  onFail=notify
@@ -120,7 +115,7 @@ export function initTutor(list,progress,notify,context){
  const {route,done,stars,tab,item}=context
  const greetings={
   trilha:'Veja os módulos em ordem ou escolha um assunto para revisar.',
-  biblioteca:'Estou lendo sobre tipos. Quer ver os livros que separei?',
+  biblioteca:'Escolha um site, livro ou vídeo para estudarmos juntos!',
   modulo:`O módulo ${item+1} tem quatro aulas. Vamos estudar?`,
   favoritos:stars?'Aqui estão os materiais que você guardou.':'Marque uma aula ou um livro para guardar nos favoritos.',
   conquistas:done?`Parabéns! Você já concluiu ${done} ${done===1?'aula':'aulas'}.`:'Conclua sua primeira aula para ganhar uma medalha.',
@@ -130,7 +125,27 @@ export function initTutor(list,progress,notify,context){
  else if(route==='aula'&&tab!=='comments'){index=0;line().textContent=facts[0]}
  else say(greetings[route])
  guide.enter(context)
+ if(context.look)labelPair(context.look)
  clockTimer=setInterval(()=>{if(index===-1 && !speaking() && !document.hidden) showTime()},5000)
+}
+export function selectMaterial(type){
+ return guide.filterBy(type)
+}
+function labelPair(look){
+ const next=other(look)
+ const button=guide.root.querySelector('.partner')
+ button.dataset.yumi=next
+ button.title=names[next]+' · Trocar agora'
+ button.setAttribute('aria-label','Trocar agora com a '+names[next])
+ button.innerHTML=portrait(next)+icon('refresh-cw',12)
+ guide.root.setAttribute('aria-label',names[look]+', sua mentora')
+ guide.actor.setAttribute('aria-label',names[look]+', conte uma curiosidade')
+ guide.root.querySelector('.speaker>span').title=names[look]
+}
+export function switchYumi(look){
+ if(!guide?.active)return
+ labelPair(look)
+ guide.handover(look)
 }
 export function setMotion(paused){
  document.documentElement.classList.toggle('still',paused)

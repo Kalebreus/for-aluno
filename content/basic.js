@@ -235,26 +235,40 @@ console.log(triplo(7)); // 21
     ]
   },
   {
-    title: "Tipos básicos",
-    description: "Modele textos, números, listas e valores ausentes com exemplos de um aplicativo.",
+    title: "Entenda os tipos no TypeScript - Parte 1",
+    description: "Use tipos para representar dados de alunos, listas e coordenadas com segurança.",
     level: "Básico",
     lessons: [
       {
-        title: "Variáveis e tipos primitivos",
-        minutes: 6,
-        intro: "Imagine uma tela de progresso. Para exibir o nome da estudante, o total de pontos e o estado da aula, vamos representar cada informação com um tipo que permita as operações adequadas.",
+        title: "Entenda os tipos no TypeScript - Parte 1",
+        minutes: 12,
+        intro: "Uma das maiores diferenças entre JavaScript e TypeScript está na tipagem. O TypeScript oferece os recursos do JavaScript e acrescenta um sistema de tipos que verifica o código antes da execução. Vamos usar o cadastro de Beto para descobrir quais erros essa verificação consegue evitar.",
         sections: [
           {
-            heading: "Qual é a natureza do dado?",
-            body: "Um tipo descreve um conjunto de valores e ajuda a determinar quais operações você pode realizar sobre eles. O tipo `string` representa texto, `number` representa números e `boolean` admite apenas `true` ou `false`. Esses são tipos primitivos do JavaScript. Escreva os nomes dos tipos em minúsculas.",
-            code: `const nome: string = "Bia";
-let pontos: number = 12;
-let concluida: boolean = false;
+            heading: "Que tipos o JavaScript já conhece?",
+            body: "O nome de Beto é um texto (`string`), a idade é um número (`number`) e o envio de um e-mail pode ser registrado com um booleano (`boolean`), que admite apenas `true` ou `false`. O JavaScript já oferece esses tipos primitivos. Rode o exemplo no Playground para inspecionar os valores com o operador `typeof`.",
+            code: `const nome = "Beto";
+let idade = 42;
+const mandouEmail = true;
 
-console.log(nome.toUpperCase()); // BIA
-console.log(pontos + 3);         // 15
-console.log(!concluida);         // true`,
-            explain: "`toUpperCase()` produz um texto em letras maiúsculas. O operador `!` inverte um booleano. Nenhuma dessas expressões mudou o valor guardado nas variáveis. Para guardar um novo resultado, faça uma atribuição com `=`."
+console.log(typeof nome);        // string
+console.log(typeof idade);       // number
+console.log(typeof mandouEmail); // boolean`,
+            explain: "O JavaScript determina o tipo de cada valor durante a execução. Ele permite, por exemplo, que uma variável declarada com `let` receba um número e depois um texto. No TypeScript, o valor inicial de `idade` já permite ao compilador deduzir que a variável deve receber números. Essa dedução se chama inferência."
+          },
+          {
+            heading: "Declare os tipos de forma explícita",
+            body: "Abra este exemplo em um Playground vazio. Os dois blocos mostram versões alternativas do cadastro. Se você colar os dois no mesmo escopo, os nomes serão declarados duas vezes. Nesta versão, escrevemos o tipo de cada variável logo depois dos dois-pontos.",
+            code: `let nome: string = "Beto";
+let idade: number = 42;
+let mandouEmail: boolean = true;
+
+console.log(nome.toUpperCase()); // BETO
+console.log(idade + 1);          // 43
+console.log(!mandouEmail);       // false
+
+// idade = "42"; // Retire as barras para ver o aviso.`,
+            explain: "Escreva `string`, `number` e `boolean` em minúsculas. O método `toUpperCase()` produz um texto em maiúsculas, a soma calcula a próxima idade e `!` inverte o booleano. Essas operações mantêm os valores originais. Na última linha, o verificador rejeita a atribuição de `\"42\"` porque as aspas indicam texto. A anotação de tipo não converte o valor."
           },
           {
             heading: "Quando usar const ou let?",
@@ -270,6 +284,51 @@ if (total >= meta) {
 
 // console.log(mensagem); // Fora do escopo.`,
             explain: "A expressão `total >= meta` resulta em um booleano. Quando o resultado é `true`, o bloco executa. Uma constante impede reatribuição. Para objetos e listas, o conteúdo ainda pode mudar, como veremos nas próximas aulas."
+          },
+          {
+            heading: "Agrupe valores em listas",
+            body: "Para guardar várias idades ou vários nomes, use um array. Os colchetes depois do tipo indicam o que pode entrar em cada posição. Teste este bloco separadamente e observe o tamanho das duas listas.",
+            code: `let idades: number[] = [12, 22, 39];
+let nomes: string[] = ['Roberto', 'Ricardo', 'Raphael'];
+
+console.log(idades.length); // 3
+console.log(nomes.length);  // 3
+// idades.push("40"); // A lista aceita números.`,
+            explain: "A propriedade `length` informa a quantidade de elementos. O método `push` acrescenta um item ao fim da lista. Se você tirar as aspas de `\"40\"` na linha comentada e executar a instrução, a lista de idades passará a ter quatro números."
+          },
+          {
+            heading: "Duas formas de escrever o mesmo tipo",
+            body: "Também dá para indicar o tipo dos elementos entre os sinais de menor e maior. Rode esta versão no lugar do bloco anterior para não declarar `idades` duas vezes.",
+            code: `let idades: Array<number> = [12, 22, 39];
+
+idades.push(40);
+console.log(idades); // [12, 22, 39, 40]`,
+            explain: "`Array<number>` e `number[]` representam a mesma lista de números. A anotação `Array` sozinha fica incompleta porque esse tipo genérico exige que você informe o tipo dos elementos. Para a lista de nomes, a forma equivalente seria `Array<string>`."
+          },
+          {
+            heading: "O que se perde ao usar any?",
+            body: "Um objeto reúne valores em propriedades. No exemplo abaixo, a propriedade `x` vale zero. Ao declarar `obj` como `any`, você permite que o programa use esse valor sem que o compilador confira se a operação faz sentido.",
+            code: `let obj: any = {x:0};
+
+console.log(obj.x); // 0
+console.log(obj.y); // undefined
+// obj.x.toUpperCase(); // Se executada, esta linha lança um TypeError.
+
+const ponto: { x: number } = { x: 0 };
+console.log(ponto.x); // 0
+// console.log(ponto.y); // O TypeScript detecta a propriedade ausente.`,
+            explain: "Com `any`, o verificador aceita o acesso a `y` e até a tentativa de transformar zero em letras maiúsculas. Como números não têm o método `toUpperCase`, o problema só apareceria na execução. Para `ponto`, descrevemos a propriedade esperada no tipo. Agora o editor consegue avisar sobre o acesso a uma propriedade inexistente."
+          },
+          {
+            heading: "Descreva as coordenadas de um ponto",
+            body: "Imagine um ponto em um gráfico. A posição horizontal é `x` e a vertical é `y`. A função `imprimirCoordenadas` recebe um único objeto chamado `pt`. O tipo escrito entre chaves exige que as duas propriedades estejam presentes e sejam numéricas.",
+            code: `function imprimirCoordenadas(pt: { x: number; y: number }) {
+  console.log("The coordinate's x value is " + pt.x);
+  console.log("The coordinate's y value is " + pt.y);
+}
+
+imprimirCoordenadas({ x: 3, y: 7 });`,
+            explain: "A primeira linha de saída mostra `The coordinate's x value is 3` e a segunda mostra `The coordinate's y value is 7`. Experimente trocar `7` por `\"7\"` ou remover `y` da chamada. Agora o TypeScript consegue avisar que o argumento não corresponde ao que a função precisa."
           },
           {
             heading: "Escolha o tipo pelo significado",

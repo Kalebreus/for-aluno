@@ -1,4 +1,5 @@
 import {icon} from './icons.js'
+import {MotionPlayer,mediaPose} from './motions.js'
 
 // Frames are registered at the soles of the boots, with a separate facial layer.
 const poses={
@@ -15,6 +16,7 @@ const height=()=>window.innerHeight
 const small=()=>width()<=700
 const floor=()=>width()<=760?Math.min(height()-76,box(find('.nav-bar nav'))?.top||height()-76):height()-10
 const routePose={inicio:'idle',biblioteca:'read',trilha:'point',modulo:'point',aula:'read',favoritos:'wave',conquistas:'cheer'}
+const material='[data-resource],.biblioteca .chips [data-value],a.reference,a.try-code'
 const targets='.module-card,.resource,.badge,.snippet'
 const interaction='button,a,textarea,input,select,summary,[contenteditable]'
 const w=window
@@ -23,6 +25,7 @@ const now=()=>w.performance.now()
 
 export class Companion {
  constructor(root, report){
+  this.player=new MotionPlayer(root)
   this.report=report
   this.root=root
   this.actor=root.querySelector('.sprite')
@@ -43,7 +46,7 @@ export class Companion {
     pending=0
     if(!this.active)return
     const location=this.home()
-    if(this.lastHome===location.kind || this.quiet) this.snap(location)
+    if(this.lastHome===location.kind || this.quiet || this.preview) this.snap(location)
     else this.go(location,this.defaultPose)
     this.lastHome=location.kind
     this.schedule(5200)
@@ -55,9 +58,32 @@ export class Companion {
   document.fonts?.ready.then(reposition)
   document.addEventListener('visibilitychange',()=>{
    if(!this.active)return
-   if(document.hidden){this.cancel();this.stopWalking()}
+   if(document.hidden){this.cancel();this.stopWalking();this.player.stop()}
    else reposition()
   })
+  // Hover, keyboard navigation and taps all use the same material activity.
+  const study=e=>{
+   if(!this.active||document.hidden||find('dialog[open]'))return
+   const el=e.target.closest?.(material)
+   if(!el)return
+   const kind=el.dataset.resource||el.dataset.value||(el.matches('a')?'Sites':'')
+   const pose=mediaPose[kind]
+   if(!pose)return
+   clearTimeout(this.releaseTimer)
+   if(this.preview===el)return
+   this.cancel()
+   this.heldUntil=0
+   this.preview=el
+   this.snap(this.home(),pose)
+   if(e.type==='pointerdown'&&e.pointerType==='touch')this.releaseTimer=setTimeout(()=>this.release(),4400)
+  }
+  const relax=e=>{
+   if(!this.preview||!this.preview.contains(e.target)||this.preview.contains(e.relatedTarget))return
+   clearTimeout(this.releaseTimer)
+   this.releaseTimer=setTimeout(()=>this.release(),620)
+  }
+  for(const event of ['pointerover','focusin','pointerdown'])document.addEventListener(event,study)
+  for(const event of ['pointerout','focusout'])document.addEventListener(event,relax)
   document.addEventListener('pointerover',e=>{
    if(this.blocked()||e.pointerType==='touch'||this.held()||e.target.closest('button'))return
    const tile=e.target.closest(targets)
@@ -96,16 +122,31 @@ export class Companion {
   this.root.addEventListener('pointerleave',()=>{this.over=false})
   this.root.addEventListener('pointercancel',()=>{this.over=false})
  }
+ release(){
+  clearTimeout(this.releaseTimer)
+  this.preview=null
+  if(this.active&&!this.held()){
+   this.snap(this.home())
+   this.schedule(6400)
+  }
+ }
+ filterBy(type){
+  this.defaultPose=mediaPose[type]||routePose.biblioteca
+  this.release()
+  return this.defaultPose
+ }
  held(){return this.heldUntil>now() || this.root.classList.contains('speaking')}
  blocked(){
-  return !this.active||this.quiet||document.hidden||find('dialog[open]')||this.over||
+  return !this.active||this.preview?.isConnected||this.quiet||document.hidden||find('dialog[open]')||this.over||
    document.activeElement?.matches('input,textarea,select,pre,[contenteditable]')||
    (this.root.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible'))
  }
  enter(context){
   this.active=true
   this.route=context.route
+  this.root.dataset.look=context.look==='bunny'?'bunny':'classic'
   this.defaultPose=routePose[this.route]||'wave'
+  if(this.route==='biblioteca'&&mediaPose[context.filter])this.defaultPose=mediaPose[context.filter]
   if(this.route==='conquistas'&&!context.done)this.defaultPose='wave'
   this.turn=0
   this.heldUntil=0
@@ -116,6 +157,8 @@ export class Companion {
  }
  leave(){
   this.active=false
+  this.release()
+  this.player.stop()
   this.cancel()
   this.stopWalking()
   clearTimeout(this.hoverTimer)
@@ -182,11 +225,29 @@ export class Companion {
   }
   return {x,y,h,kind:'visit',compact:true,tile}
  }
+ handover(look){
+  const partner=this.root.querySelector('.partner')
+  const figure=this.root.querySelector('.actor')
+  this.root.dataset.look=look
+  this.pose(this.root.dataset.frame||this.defaultPose,this.actor.classList.contains('turned'))
+  if(document.hidden||this.quiet||!figure.animate)return
+  if(this.bubble.classList.contains('open')&&!this.frame){
+   const a=box(figure),b=box(partner)
+   const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2
+   const timing={duration:630,easing:'cubic-bezier(.22,.72,.23,1)'}
+   figure.animate([{transform:`translate(${dx}px,${dy}px) scale(.16)`,opacity:.2},
+    {transform:`translate(${dx*.45}px,${dy*.5-25}px) scale(.62)`,opacity:1},
+    {transform:'none',opacity:1}],timing)
+   partner.animate([{transform:`translate(${-dx}px,${-dy}px) scale(1.8)`,opacity:.1},
+    {transform:'none',opacity:1}],timing)
+  }else figure.animate([{opacity:.2},{opacity:1}],{duration:400})
+ }
  pose(key,flip=false){
   const name=key==='content'?'idle':key
   this.root.dataset.pose=name
   this.actor.classList.toggle('turned',flip)
   this.root.dataset.frame=key
+  this.player.show(key,this.quiet)
   if(name==='walk')return
   const [cx,top]=poses[key]||poses.idle
   this.image.setAttribute('transform',`translate(${188-cx} ${-top})`)
@@ -233,7 +294,8 @@ export class Companion {
   b.style.transform=`translate3d(${round(x)}px,${round(Math.max(6,y))}px,0)`
   b.style.setProperty('--tip',clamp(spot.y-spot.h*.67-y,28,Math.max(30,bh-28))+'px')
  }
- snap(p,key=this.defaultPose){
+ snap(p,key){
+  if(!key)key=(this.preview?.isConnected||this.held())&&!this.frame?this.root.dataset.frame:this.defaultPose
   this.stopWalking()
   this.lastHome=p.kind
   this.place(p)
@@ -273,15 +335,19 @@ export class Companion {
   let lastStep=-1
   this.pose('walk',dx>0)
   const step=t=>{
+   const bunny=this.root.dataset.look==='bunny'
    const phase=clamp((t-startTime)/period,0,1)
    if(phase>=1){land();return}
    const p=phase*.76+.24*(phase*phase*(3-2*phase))
    const stride=phase*stepsTaken
-   const frame=Math.floor(stride)%steps.length
+   const frame=Math.floor(stride)%(bunny?6:steps.length)
    if(lastStep!==frame){
     lastStep=frame
-    const [cx,y]=steps[frame]
-    this.walk.setAttribute('viewBox',`${cx-145} ${y} 290 480`)
+    if(bunny)this.player.frame(frame)
+    else{
+     const [cx,y]=steps[frame]
+     this.walk.setAttribute('viewBox',`${cx-145} ${y} 290 480`)
+    }
    }
    const z=between(start.h,end.h,p)
    const lift=4*hop*p*(1-p)+Math.abs(Math.sin(stride*Math.PI/3.5))*z*.017
@@ -293,7 +359,7 @@ export class Companion {
  cancel(){clearTimeout(this.timer);clearTimeout(this.back)}
  schedule(delay){
   this.cancel()
-  if(this.active&&!this.quiet)this.timer=setTimeout(()=>this.explore(),delay)
+  if(this.active&&!this.quiet&&!this.preview?.isConnected)this.timer=setTimeout(()=>this.explore(),delay)
  }
  returnAfter(delay){
   clearTimeout(this.back)
@@ -314,7 +380,7 @@ export class Companion {
   const p=this.destination(tile)
   if(!p)return false
   this.cancel()
-  const pose=tile.matches('.resource')?'read':tile.matches('.won')?'cheer':'point'
+  const pose=mediaPose[tile.dataset.resource]||(tile.matches('.won')?'cheer':'point')
   this.go(p,pose,()=>{
    if(pose==='cheer')this.spark()
    this.returnAfter(2300)
@@ -339,10 +405,10 @@ export class Companion {
   }else {
    next.x=base.x>width()/2?Math.max(base.h*.4,30):width()-base.h*.4
   }
-  const gesture=this.route==='biblioteca'||this.route==='aula'?'read':this.turn%4===1?'point':'wave'
+  const gesture=this.route==='biblioteca'?this.defaultPose:this.turn%4===1?'sit':this.route==='aula'?'read':'wave'
   this.go(next,gesture,()=>{
    if(this.turn%4===3&&gesture==='wave')this.pose('content')
-   this.returnAfter(1350)
+   this.returnAfter(gesture==='sit'?3600:2100)
   })
  }
  spark(){
@@ -369,11 +435,13 @@ export class Companion {
   },ms+200)
  }
  respond(key,anchor){
+  clearTimeout(this.releaseTimer)
+  this.preview=null
   const p=this.home()
   this.cancel()
   this.snap(p,key)
   this.hold(p.scene?8000:5100)
-  if(key==='cheer'||key==='wave')this.spark()
+  if(['cheer','wave','stars'].includes(key))this.spark()
   if(anchor&&!this.quiet&&anchor.isConnected){
    anchor.classList.add('yumi-visiting')
    setTimeout(()=>anchor.classList.remove('yumi-visiting'),1600)

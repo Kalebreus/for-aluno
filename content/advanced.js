@@ -546,7 +546,7 @@ console.log(aceitarLista([{ nome: " Beatriz ", idade: 20 }]))`,
     ]
   },
   {
-    title: 'Projeto final',
+    title: 'Catálogo de livros',
     description: 'Construa um catálogo de livros com importação de JSON, busca e testes automatizados.',
     level: 'Avançado',
     lessons: [

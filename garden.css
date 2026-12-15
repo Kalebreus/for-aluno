@@ -152,3 +152,84 @@ body{background:radial-gradient(ellipse at 4% 20%,#f2edff 0,transparent 45%),rad
 .at-object .sprite{pointer-events:none}
 .snippet.yumi-visiting{box-shadow:0 0 0 3px #dcc7f4!important}
 body:has(input:focus,textarea:focus,pre:focus) .docked .sprite{pointer-events:none;opacity:.35}
+
+/* Capas complementares */
+.course-link,.card-info{display:flex;flex-direction:column}
+.course-link .art{flex-shrink:0}
+.card-info{flex:1}
+.card-info .meta{margin-top:auto}
+.art-setup,.art-types2{background-size:cover;background-position:center}
+.art-setup{background-image:url(assets/instalacao.png)}
+.art-types2{background-image:url(assets/tipos-2.png)}
+.art.expanded{overflow:hidden;background-image:url(assets/extra.png);background-size:301% 102%;background-position:var(--x) center}
+.art.expanded::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(7px);transform:scale(1.04)}
+.art.expanded span{position:absolute;inset:0 21%;background:inherit;background-size:301% 115%;mask-image:linear-gradient(to right,transparent,#000 11%,#000 89%,transparent)}
+
+/* A mesma âncora serve para os gestos em pé e para as atividades no banco. */
+.actor{overflow:visible}
+.actor>.action-art{display:none;position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);pointer-events:none}
+.actor.has-action>.action-art{display:block}
+.actor.has-action>.still-art,.actor.has-action>.walk-art{display:none}
+.turned .actor>.action-art{transform:translateX(-50%) scaleX(-1)}
+.actor .action-art .eyelids{position:static;width:60px;height:21px;transform:none}
+.tutor .wardrobe{display:flex;align-items:center;justify-content:center;gap:5px;background:#f4edff;color:#684294;border:1px solid #e8dcfa;min-height:28px;padding:3px 10px;border-radius:20px;font-size:.76rem;line-height:1.3;font-weight:750;margin:8px 0 -6px}
+.tutor .mini .wardrobe{margin-top:5px;font-size:.72rem;min-height:26px}
+.tutor .balloon .phrase{max-height:min(7.65em,35vh);overflow:auto;scrollbar-width:thin}
+.tutor .balloon.small .phrase{max-height:min(6em,33vh)}
+.tutor .balloon.mini .phrase{max-height:min(5.65em,32vh)}
+dialog:has(.actions-grid){width:min(92vw,510px);padding:24px;max-height:90dvh;overscroll-behavior:contain}
+dialog:has(.actions-grid) p{font-size:.88rem;margin:5px 0 18px}
+dialog:has(.actions-grid) h3{font-family:var(--display);font-size:1.06rem;font-weight:650;margin-bottom:8px}
+dialog:has(.actions-grid) .motion-note{margin:15px 0 0}
+.outfits,.actions-grid{display:grid;gap:10px}
+.outfits{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+.actions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.outfits button,.actions-grid button{display:flex;align-items:center;justify-content:center;background:#fcfaff;border:1px solid #e8e0f1;font-weight:700;font-size:.88rem;line-height:1.3;color:#48345f;gap:7px;padding:8px;border-radius:15px;transition:background .18s,border-color .18s}
+.outfits button[aria-pressed=true]{background:#f1e8ff;border-color:#ad8add;box-shadow:inset 0 0 0 1px #ad8add}
+.outfits button .icon{color:var(--violet)}
+.outfits button[aria-pressed=false] .icon{visibility:hidden}
+.preview-art{display:block;width:48px;height:74px;flex:none;overflow:hidden;filter:drop-shadow(0 2px 1px #5937652b)}
+.actions-grid button{flex-direction:column;background:#f0f5ff;border-color:#dde9f9;justify-content:flex-start;padding-block:13px}
+.actions-grid button:nth-child(2),.actions-grid button:nth-child(4){background:#f0faf7;border-color:#d5eee5}
+.actions-grid button:nth-child(3),.actions-grid button:nth-child(6){background:#fff2ee;border-color:#f4e1da}
+.actions-grid .preview-art{width:72px;height:88px}
+@media(hover:hover){
+ .tutor .wardrobe:hover,.outfits button:hover,.actions-grid button:hover{background:#eae1fa;border-color:#b39ad3}
+}
+@media(max-width:510px){
+ dialog:has(.actions-grid){padding:17px}
+ dialog:has(.actions-grid) h2{font-size:1.25rem}
+ dialog:has(.actions-grid) p{font-size:.8rem}
+ .outfits,.actions-grid{gap:6px}
+ .actions-grid button,.outfits button{font-size:.8rem;padding:8px 3px;gap:3px}
+ .outfits .icon{width:14px}
+ .outfits .preview-art{width:33px;height:57px}
+ .actions-grid .preview-art{width:60px;height:75px}
+}
+@media(max-width:355px){
+ .outfits button .icon{display:none}
+ .actions-grid button{font-size:.72rem}
+}
+
+/* A segunda Yumi ocupa o botão de troca enquanto a outra acompanha a aula. */
+.yumi-tools{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:7px 0 -7px}
+.tutor .yumi-tools .wardrobe{margin:0}
+.tutor .phrase i{display:none}
+.tutor .phrase span:after{display:none}
+.partner{position:relative;display:block;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#fff0e3;box-shadow:0 0 0 1px #ebdacb,0 2px 3px #8e71932b}
+.partner[data-yumi=bunny]{background:#ede6ff;box-shadow:0 0 0 1px #dac9f6,0 2px 3px #8e71932b}
+.partner .portrait{width:100%;height:100%;border-radius:50%;overflow:hidden}
+.partner .icon{position:absolute;right:-5px;bottom:-2px;width:17px;height:17px;stroke-width:2.5;color:white;padding:3px;background:#775497;border-radius:50%;outline:1px solid white}
+.partner:hover .icon,.partner:focus-visible .icon{background:#58307b}
+.mini .partner{width:28px;height:28px;flex-basis:28px}
+.mini .wardrobe{padding-inline:6px;gap:3px}
+.mini .yumi-tools{margin-top:4px;margin-bottom:-4px}
+.outfits button span{display:flex;flex-direction:column;gap:3px;text-align:left}
+.outfits button small{font-size:.78rem;color:var(--violet);font-weight:600}
+.outfits button[aria-pressed=false] small{text-decoration:underline;text-underline-offset:3px}
+#remaining{font-variant-numeric:tabular-nums;color:var(--dark)}
+@media(max-width:510px){
+ .outfits button span{font-size:.76rem}
+ .outfits button small{font-size:.7rem}
+ .mini .wardrobe{font-size:.67rem}
+}
