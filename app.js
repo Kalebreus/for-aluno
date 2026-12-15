@@ -1,0 +1,504 @@
+import { basic } from './content/basic.js'
+import { middle } from './content/middle.js'
+import { advanced } from './content/advanced.js'
+import { resources } from './content/resources.js'
+import { icon } from './icons.js'
+import { tutor, initTutor, dismissTutor, nextFact, speak, react, setMotion } from './yumi.js'
+
+const $ = (s, el=document) => el.querySelector(s)
+const $$ = (s, el=document) => [...el.querySelectorAll(s)]
+const main = $('#conteudo')
+const dialog = $('#dialog')
+main.insertAdjacentHTML('afterend',tutor())
+const key = 'for-aluno:typescript:v1'
+const modules = [...basic,...middle,...advanced]
+const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
+const levels = ['Básico','Intermediário','Avançado']
+const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
+const escape = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const rich = text => escape(text).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>')
+const clean = text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const pad = n=>String(n).padStart(2,'0')
+const link = (url,content,classes='')=>`<a class="${classes}" href="${escape(url)}" target="_blank" rel="noreferrer noopener">${content}</a>`
+const initial = ()=>({name:'Aluno',done:[],saved:[],stars:{},notes:{},days:[],answers:{},drafts:{},last:null,theme:0,quiet:false})
+let data=initial(), persisted=true
+try {Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'))} catch {persisted=false}
+let toastTimer, route, item, tab, filter, search='', rail=0, currentLesson
+const save=()=>{
+  try {localStorage.setItem(key,JSON.stringify(data));persisted=true}
+  catch {persisted=false;notice('O navegador não permitiu salvar os dados.')}
+}
+function notice(message){
+  const el=$('#toast')
+  clearTimeout(toastTimer)
+  el.textContent=message
+  el.classList.add('active')
+  toastTimer=setTimeout(()=>el.classList.remove('active'),3300)
+}
+const done=id=>data.done.includes(id)
+const saved=id=>data.saved.includes(id)
+const count=mi=>modules[mi].lessons.filter((l,i)=>done(mi*4+i)).length
+const progress=()=>Math.round(data.done.length*100/lessons.length)
+const minutes=mi=>modules[mi].lessons.reduce((s,l)=>s+l.minutes,0)
+const correct=()=>lessons.filter(l=>data.answers[l.id]===l.quiz.correct).length
+const completedModules=()=>modules.filter((m,i)=>count(i)===4).length
+function dayKey(d=new Date()){return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
+function streak(){
+  let d=new Date(), n=0
+  if(!data.days.includes(dayKey(d)))d.setDate(d.getDate()-1)
+  while(data.days.includes(dayKey(d))) {n++;d.setDate(d.getDate()-1)}
+  return n
+}
+function resume(){
+  const last=data.last
+  if(lessons[last] && !done(last))return last
+  const next=lessons.find(l=>!done(l.id))
+  return next?.id??0
+}
+function bar(percent){
+  return `<div class="track" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div>`
+}
+function brand(){
+  return `<a class="logo" href="#inicio" aria-label="For Aluno, página inicial"><img src="assets/cap.svg" width="45" height="36" alt=""><span>For <em>Aluno</em></span></a>`
+}
+function avatar(){
+  return `<img class="student theme${data.theme}" src="assets/student.svg" width="42" height="42" alt="">`
+}
+function header(){
+  const n=streak()
+  const active=['aula','modulo'].includes(route)?'trilha':route
+  $('#top').innerHTML=`<div class="wrap nav-bar">${brand()}
+    <nav aria-label="Menu principal">${views.map(([id,ic,label])=>`<a href="#${id}" ${active===id?'aria-current="page"':''}>${icon(ic)}<span>${label}</span></a>`).join('')}</nav>
+    <div class="user-nav"><button data-action="streak" class="streak" title="Sequência de estudos"><img width="22" height="25" src="assets/flame.svg" alt="">${n} ${n===1?'dia':'dias'}</button>
+    <div class="profile"><button data-action="profile" class="profile-button" aria-label="Menu de ${escape(data.name)}" aria-expanded="false">${avatar()}${icon('chevron-down',17)}</button>
+    <div class="dropdown" hidden>
+      <strong>${escape(data.name)}</strong>
+      <button data-action="edit">${icon('user-round',18)}Meu perfil</button>
+      <a href="#favoritos">${icon('bookmark',18)}Favoritos</a>
+      <button data-action="settings">${icon('settings',18)}Preferências</button>
+    </div></div></div></div>`
+}
+function hero(){
+  const pct=progress()
+  return `<section class="hero" aria-label="Curso de TypeScript">
+    <div class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="course-info">
+      <h1><span class="ts" aria-hidden="true">TS</span>TypeScript</h1>
+      <p>Do básico ao avançado em ${modules.length} módulos</p>
+      <div class="course-stats"><div><span>${data.done.length} de ${lessons.length} aulas concluídas</span><b>${pct}%</b></div>${bar(pct)}</div>
+      <a href="#aula/${resume()+1}" class="button primary">${icon(pct===100?'rotate-ccw':'play',19,pct===100?'':'solid')}${pct===100?'Revisar trilha':data.last!==null||pct?'Continuar estudando':'Começar a estudar'}</a>
+    </div>
+    <div class="garden" aria-hidden="true"></div>
+  </section>`
+}
+function bookmark(id,labels=['Favoritar','Remover dos favoritos'],cls=''){
+  const active=saved(id)
+  return `<button class="bookmark ${cls} ${active?'marked':''}" aria-label="${labels[Number(active)]}" aria-pressed="${active}" title="${labels[Number(active)]}" data-action="bookmark" data-id="${id}">${icon('bookmark',19,active?'solid':'')}<span>${active?'Favoritado':'Favoritar'}</span></button>`
+}
+const art=i=>`<div class="art art-${i}" style="--x:${i%3*50}%;--y:${Math.floor(i/3)*50}%" aria-hidden="true"></div>`
+const stat=(name,label)=>`<span class="stat">${icon(name,17)}${label}</span>`
+function moduleCard(i){
+  const mod=modules[i], pct=count(i)*25
+  return `<article class="module-card panel">
+    <a href="#modulo/${i+1}" class="course-link">
+      ${art(i)}
+      <div class="card-info">
+        <div class="card-top"><span class="eyebrow">Módulo ${pad(i+1)}</span>${pct===100?`<span class="tag complete">${icon('circle-check',15)} Concluído</span>`:`<span class="tag level${Math.floor(i/3)}">${mod.level}</span>`}</div>
+        <h3>${mod.title}</h3>
+        <div class="meta">${stat('book-open','4 aulas')}<i></i>${stat('clock-3',minutes(i)+' min')}</div>
+        <div class="little-progress">${bar(pct)}<b>${pct}%</b></div>
+      </div>
+    </a>
+    ${bookmark('m'+i,['Favoritar módulo '+(i+1),'Remover módulo dos favoritos'])}
+  </article>`
+}
+function home(){
+  return hero()+`<section class="home-section" aria-label="Módulos">
+    <div class="section-head">
+      <h2>Módulos da trilha</h2>
+      <div class="rail-actions"><a href="#trilha" class="text-link">Ver todos</a><div class="paging">
+      <button class="round" data-action="prev" aria-label="Módulos anteriores" disabled>${icon('chevron-left',20)}</button>
+      <button class="round" data-action="next" aria-label="Próximos módulos">${icon('chevron-right',20)}</button>
+      </div></div>
+    </div>
+    <div class="rail">${modules.map((m,i)=>moduleCard(i)).join('')}</div>
+  </section>
+  <section class="home-section shelf">
+    <div class="section-head"><h2>Biblioteca</h2><a href="#biblioteca" class="text-link">Ver biblioteca</a></div>
+    <div class="grid">${resources.slice(0,3).map(resourceCard).join('')}</div>
+  </section>`
+}
+function heading(title,sub='',extras=''){
+  return `<div class="view-title scenery"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${extras}<div class="garden" aria-hidden="true"></div></div>`
+}
+function filters(labels,placeholder){
+ return `<div class="filter-bar"><div class="chips">${labels.map(label=>`<button aria-pressed="${filter===label}" data-action="filter" data-value="${label}">${label}</button>`).join('')}</div><label class="search">${icon('search')}<input type="search" id="search" aria-label="${placeholder}" placeholder="${placeholder}" value="${escape(search)}"></label></div>
+ <div id="results" class="grid">${results()}</div>`
+}
+function results(){
+ const match=text=>clean(text).includes(clean(search.trim()))
+ const list=route==='trilha'?modules.map((m,i)=>(filter==='Todos'||filter===m.level)&&match(m.title+' '+m.description+' '+m.lessons.map(l=>l.title).join(' '))?moduleCard(i):''):
+  resources.map((r,i)=>(filter==='Todos'||filter===r.type)&&match(r.title+' '+r.author+' '+r.description)?resourceCard(r,i):'')
+ return list.join('')||`<div class="no-data">${icon('search',36)}<h2>Nenhum resultado</h2><p>Experimente outro termo ou filtre por outra categoria.</p><button class="secondary button" data-action="clear">Limpar filtros</button></div>`
+}
+function trail(){
+ return heading('Minha trilha',`TypeScript · ${data.done.length} de ${lessons.length} aulas concluídas`,`<a class="button primary" href="#aula/${resume()+1}">${icon('play',17,'solid')}${progress()===100?'Revisar':data.last!==null?'Continuar':'Começar'}</a>`)+filters(['Todos',...levels],'Buscar módulo ou aula')
+}
+const resourceTypes={Sites:['globe','Site'],Livros:['book-open','Livro'],YouTube:['youtube','YouTube']}
+function resourceCard(r,i){
+ const [ic,label]=resourceTypes[r.type]
+ return `<article class="panel resource">
+   <div class="res-top"><span class="tile ${r.type}">${icon(ic,25)}</span><span>${label} · ${r.lang}</span>${bookmark('r'+i,['Favoritar '+escape(r.title),'Remover material dos favoritos'])}</div>
+   ${link(r.url,`<h3>${escape(r.title)}${icon('external-link',17)}</h3><p>${escape(r.description)}</p><span>${escape(r.author)}</span>`)}
+  </article>`
+}
+function library(){
+ return heading('Biblioteca','Sites, livros e canais para aprofundar seus estudos.')+filters(['Todos',...Object.keys(resourceTypes)],'Buscar material ou autor')
+}
+function crumb(entries){
+ return `<nav class="crumb" aria-label="Navegação da página">${entries.map(([path,label],i)=>i===entries.length-1?`<span>${escape(label)}</span>`:`<a href="#${path}">${escape(label)}</a>${icon('chevron-right',15)}`).join('')}</nav>`
+}
+function lessonLink(l){
+ return `<a class="lesson-link ${done(l.id)?'completed':''} ${item===l.id&&route==='aula'?'current':''}" href="#aula/${l.id+1}">
+   <span class="step">${done(l.id)?icon('check',20):pad(l.li+1)}</span><span><strong>${escape(l.title)}</strong><small>${l.minutes} min${done(l.id)?' · Concluída':''}</small></span>${icon('chevron-right',19)}
+   </a>`
+}
+function favorites(){
+ const favs=modules.map((m,i)=>saved('m'+i)?moduleCard(i):'').join('')
+ const lt=lessons.filter(l=>saved('l'+l.id)).map(lessonLink).join('')
+ const rs=resources.map((r,i)=>saved('r'+i)?resourceCard(r,i):'').join('')
+ return heading('Favoritos')+(!favs&&!lt&&!rs?`<div class="no-data">${icon('bookmark',38)}<h2>Seus favoritos ficam aqui</h2><p>Use o marcador nos módulos, aulas e materiais para encontrá-los depois.</p><a href="#trilha" class="button secondary">Explorar trilha</a></div>`:
+ [ ['Módulos',favs,'grid'], ['Aulas',lt,'panel'], ['Biblioteca',rs,'grid'] ].map(([t,html,cls])=>html?`<section class="home-section"><h2>${t}</h2><div class="${cls}">${html}</div></section>`:'').join(''))
+}
+function modulePage(){
+ const m=modules[item], ids=lessons.filter(l=>l.mi===item), total=count(item)
+ return crumb([['trilha','Minha trilha'],['','Módulo '+pad(item+1)]])+`<section class="module-summary panel">${art(item)}
+   <div class="module-details"><span class="eyebrow">Módulo ${pad(item+1)} · ${m.level}</span><h1>${m.title}</h1><p>${escape(m.description)}</p>
+     <div class="meta">${stat('book-open',total+' de 4 aulas')}${stat('clock-3',minutes(item)+' min')}</div>
+     <div class="controls"><a class="button primary" href="#aula/${(ids.find(l=>!done(l.id))||ids[0]).id+1}">${icon('play',16,'solid')}${total===4?'Revisar módulo':total?'Continuar módulo':'Iniciar módulo'}</a>
+     ${bookmark('m'+item,undefined,'with-label')}</div>
+   </div>
+ </section>
+ <section class="home-section"><div class="section-head"><h2>Aulas do módulo</h2><span class="text-link">${total*25}%</span></div>
+ <div class="panel lesson-list">${ids.map(lessonLink).join('')}</div>
+ </section>${item<modules.length-1?`<a href="#modulo/${item+2}" class="nextmod button secondary">Próximo módulo ${icon('chevron-right',18)}</a>`:''}`
+}
+
+function achievements(){
+ const badges=[
+  ['star','Primeiro passo','Conclua uma aula.',data.done.length,1],
+  ['book-open','Página virada','Termine um módulo.',completedModules(),1],
+  ['lightbulb','De olho nos tipos','Acerte 5 perguntas.',correct(),5],
+  ['code-xml','Fundamentos','Conclua os módulos básicos.',[0,1,2].filter(i=>count(i)===4).length,3],
+  ['layers-3','Explorador','Conclua os módulos intermediários.',[3,4,5].filter(i=>count(i)===4).length,3],
+  ['calendar-days','Dedicação','Estude em 7 dias diferentes.',data.days.length,7],
+  ['award','Na prática','Conclua o projeto final.',count(8),4],
+  ['trophy','Mestre em TypeScript','Conclua a trilha inteira.',data.done.length,lessons.length],
+  ['gem','Precisão','Acerte todas as perguntas.',correct(),lessons.length],
+ ]
+ return heading('Conquistas',`${badges.filter(b=>b[3]>=b[4]).length} de ${badges.length} conquistas desbloqueadas`)+
+  `<div class="stats panel">${[[data.done.length,'Aulas concluídas'],[completedModules(),'Módulos completos'],[correct(),'Acertos'],[streak(),'Dias em sequência']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+   <div class="grid">${badges.map(([ic,t,desc,amount,goal])=>`<article class="panel badge ${amount>=goal?'won':''}">
+     <div class="tile">${icon(ic,29)}</div><div><h3>${t}</h3><p>${desc}</p>
+     <div class="little-progress">${bar(Math.min(100,amount*100/goal))}<b>${Math.min(goal,amount)}/${goal}</b></div></div>
+   </article>`).join('')}</div>`
+}
+function playground(code){
+ return 'https://www.typescriptlang.org/pt/play/'+(window.LZString?'#code/'+window.LZString.compressToEncodedURIComponent(code):'')
+}
+function withContext(code,section,practice=false){
+ if(item<12 || item===28 || (practice && item<24))return code
+ const blocks=lessons.slice(item>=32?32:item,item+1).flatMap(l=>
+   l.sections.slice(0,l.id===item?section:undefined)
+     .filter(s=>s.code && (!s.language||s.language==='TypeScript')).map(s=>s.code))
+ return [...blocks,code].join('\n\n')
+}
+function codeBlock(code,lang='TypeScript',section){
+ const syntax=lang==='Terminal'?'bash':lang.toLowerCase()
+ const label=syntax==='bash'?'Terminal':lang
+ const grammar=window.Prism?.languages[syntax]
+ const highlighted=grammar?window.Prism.highlight(code,grammar,syntax):escape(code)
+ return `<div class="snippet">
+   <div><span>${label}</span>${syntax==='typescript' && item!==28?link(playground(withContext(code,section,section===undefined)),'Playground '+icon('external-link',15)):''}
+   <button data-action="copy" title="Copiar código">${icon('copy',16)}Copiar</button></div>
+   <pre tabindex="0"><code>${highlighted}</code></pre></div>`
+}
+function quizBlock(){
+ const q=currentLesson.quiz, picked=data.answers[item]
+ const pass=picked===q.correct
+ return `<h2>Teste seus conhecimentos</h2>
+  <p>${rich(q.question)}</p>
+  ${q.options.map((o,i)=>`<button data-action="answer" data-option="${i}" class="option ${picked===i?(pass?'right':'wrong'):''}" aria-pressed="${picked===i}"><b>${'ABC'[i]}</b><span>${rich(o)}</span>${picked===i?icon(pass?'check':'x'):''}</button>`).join('')}
+  ${picked!==undefined?`<div role="status" class="feedback ${pass?'right':'wrong'}"><b>${pass?'Resposta certa!':'Tente novamente.'}</b> ${rich(q.why)}</div>`:''}`
+}
+function completion(full=false){
+ const complete=done(item)
+ return `<button class="finish button ${complete?'checked':full?'primary':'secondary'}" data-action="finish" aria-pressed="${complete}" title="${complete?'Desmarcar conclusão':'Marcar aula como concluída'}">${icon(complete?'circle-check':'check',18)}${complete?'Concluído':full?'Concluir aula':'Marcar como concluído'}</button>`
+}
+function lessonBody(){
+ const l=currentLesson
+ return `<div class="explanation">
+   <p class="intro">${rich(l.intro)}</p>
+   ${l.sections.map((s,idx)=>`<section>
+     <h2>${rich(s.heading)}</h2><p>${rich(s.body)}</p>
+     ${s.code?codeBlock(s.code,s.language,idx):''}
+     ${s.explain?`<p>${rich(s.explain)}</p>`:''}
+   </section>`).join('')}
+   <section class="practice">
+     <h2>Agora é sua vez</h2>
+     <p>${rich(l.exercise)}</p>
+     <label for="draft">Seu código</label>
+     <textarea id="draft" spellcheck="false" autocapitalize="off" rows="5" placeholder="// Escreva sua solução em TypeScript">${escape(data.drafts[item]||'')}</textarea>
+     <div class="practice-tools"><small id="draft-status">${data.drafts[item]?'Rascunho salvo neste navegador.':''}</small>${item===28?'Use os dois arquivos locais desta aula.':link(playground(withContext(data.drafts[item]||'',undefined,true)),'Testar no Playground '+icon('external-link',16),'text-link try-code')}</div>
+     <details><summary>Ver uma solução</summary>${codeBlock(l.solution)}</details>
+   </section>
+   <section id="quiz">${quizBlock()}</section>
+   <section><h2>Links e códigos da aula</h2>
+     ${l.links.map(r=>link(r.url,icon('external-link',17)+escape(r.title),'reference')).join('')}
+   </section>
+  </div>
+  <div class="end-controls">${completion(true)}${item+1<lessons.length?`<a class="button secondary" href="#aula/${item+2}">Próxima aula ${icon('chevron-right',18)}</a>`:`<a class="button secondary" href="#conquistas">Ver conquistas</a>`}</div>`
+}
+function discussion(){
+ return `<div class="discussion">
+   <h2>Comentários</h2>
+   <p>Registre suas dúvidas e descobertas. Os comentários ficam privados neste navegador.</p>
+   <form id="note-form">
+    <textarea aria-label="Seu comentário" name="note" rows="4" required maxlength="2400" placeholder="Adicionar um comentário…"></textarea>
+    <button class="button primary">${icon('message-circle',18)}Comentar</button>
+   </form>
+   ${(data.notes[item]||[]).map((n,i)=>`<article>${avatar()}<div><b>${escape(data.name)}</b><small>${new Date(n.time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small><p>${escape(n.text)}</p></div><button class="round" data-action="delete-note" data-index="${i}" aria-label="Excluir comentário">${icon('trash-2',16)}</button></article>`).join('')}
+ </div>`
+}
+function lessonPage(){
+ currentLesson=lessons[item]
+ const l=currentLesson,m=modules[l.mi]
+ data.last=item
+ save()
+ const numNotes=(data.notes[item]||[]).length
+ return crumb([['trilha','Minha trilha'],['modulo/'+(l.mi+1),'Módulo '+pad(l.mi+1)],['','Aula '+pad(l.li+1)]])+`<div class="learning">
+   <article class="panel reading">
+     <div class="eyebrow">Aula ${pad(l.li+1)} · ${l.minutes} min</div>
+     <h1>${escape(l.title)}</h1>
+     <div class="controls lesson-tools">${completion()}${bookmark('l'+item,undefined,'with-label')}
+       <button data-action="rate" class="secondary button">${icon('star',18,data.stars[item]?'rating solid':'')}${data.stars[item]?data.stars[item]+'/5':'Avaliar'}</button>
+     </div>
+     <div class="tabs"><button data-action="tab" data-tab="info" aria-pressed="${tab==='info'}">Informações</button><button data-action="tab" data-tab="comments" aria-pressed="${tab==='comments'}">Comentários${numNotes?' ('+numNotes+')':''}</button></div>
+     <div id="tab">${tab==='info'?lessonBody():discussion()}</div>
+   </article>
+   <aside>
+    <div class="panel lesson-nav">
+      <a class="aside-title" href="#modulo/${l.mi+1}"><span class="eyebrow">Módulo ${pad(l.mi+1)}</span><strong>${m.title}</strong>${bar(count(l.mi)*25)}</a>
+      ${lessons.filter(p=>p.mi===l.mi).map(lessonLink).join('')}
+    </div>
+    <div class="helper garden" aria-hidden="true"></div>
+   </aside>
+  </div>`
+}
+function updateRail(){
+ const el=$('.rail')
+ if(!el)return
+ const unit=el.children[1].offsetLeft-el.children[0].offsetLeft
+ if(!unit)return
+ rail=Math.round(el.scrollLeft/unit)
+ $('[data-action="prev"]').disabled=el.scrollLeft<3
+ $('[data-action="next"]').disabled=el.scrollLeft+el.clientWidth>=el.scrollWidth-3
+}
+function scrollRail(n,behavior='smooth'){
+ const el=$('.rail')
+ if(!el)return
+ const unit=el.children[1].offsetLeft-el.children[0].offsetLeft
+ if(unit) el.scrollTo({left:n*unit,behavior:data.quiet?'instant':behavior})
+}
+const pages={inicio:home,trilha:trail,biblioteca:library,conquistas:achievements,modulo:modulePage,aula:lessonPage,favoritos:favorites}
+function render(top=true){
+ if(dialog.open)dialog.close()
+ dismissTutor()
+ const [slug,n]=location.hash.slice(1).split('/')
+ if(top){
+   item=Number(n)-1
+   route=Object.hasOwn(pages,slug)?slug:'inicio'
+   if((route==='modulo'&&!modules[item])||(route==='aula'&&!lessons[item]))route='trilha'
+   filter='Todos';search='';tab='info'
+   if(route==='inicio')rail=Math.min(6,Math.floor(resume()/12)*3)
+ }
+ document.documentElement.classList.toggle('still',data.quiet)
+ header()
+ main.className='wrap '+route
+ main.innerHTML=pages[route]()
+ const title=$('h1',main)?.textContent||'Favoritos'
+ document.title=(route==='inicio'?'TypeScript':title)+' · For Aluno'
+ if(route==='inicio'){
+  const el=$('.rail')
+  el.addEventListener('scroll',updateRail,{passive:true})
+  scrollRail(rail,'instant');updateRail()
+ }
+ const start=route==='aula'?item:route==='modulo'?item*4:resume()
+ const facts=lessons.slice(start).concat(lessons.slice(0,start)).map(l=>l.fact)
+ if(top){window.scrollTo(0,0);main.focus({preventScroll:true})}
+ initTutor(facts,progress(),notice,{route,item,paused:data.quiet,done:data.done.length,stars:data.saved.length,tab,top})
+}
+function modal(title,content){
+ dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${title}</h2><button data-action="close" class="round" aria-label="Fechar">${icon('x',20)}</button></div>${content}`
+ if(!dialog.open)dialog.showModal()
+}
+function toggleProfile(force){
+ const menu=$('.dropdown')
+ const open=force??menu.hidden
+ menu.hidden=!open
+ $('.profile-button').setAttribute('aria-expanded',String(open))
+}
+function rate(){
+ modal('Avaliar aula',`<p>Como foi estudar “${escape(currentLesson.title)}”?</p><div class="ratings">${[1,2,3,4,5].map(n=>`<button aria-label="${n} ${n===1?'estrela':'estrelas'}" data-action="score" data-score="${n}">${icon('star',32,n<=data.stars[item]?'solid rating':'')}</button>`).join('')}</div>`)
+}
+function openProfile(){
+ modal('Meu perfil',`<form id="user-form">
+   <label for="name">Seu nome</label><input id="name" name="name" type="text" maxlength="30" required value="${escape(data.name)}">
+   <fieldset><legend>Cor do avatar</legend>${['Violeta','Azul','Rosa','Verde'].map((color,i)=>`<label><input name="theme" type="radio" aria-label="${color}" value="${i}" ${data.theme===i?'checked':''}><img alt="" src="assets/student.svg" class="student theme${i}"></label>`).join('')}</fieldset>
+   <button class="button primary">Salvar perfil</button>
+ </form>`)
+}
+function openSettings(){
+ modal('Preferências',`<label class="motion"><input type="checkbox" id="quiet" ${data.quiet?'checked':''}> Pausar a caminhada e as animações da Yumi</label>
+  <p>Seu progresso, favoritos, comentários e rascunhos ficam armazenados neste navegador.</p>
+  <button class="button secondary" data-action="ask-reset">Reiniciar progresso</button>`)
+}
+function updateResults(){
+ $$('.chips button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===filter)))
+ $('#results').innerHTML=results()
+}
+function finish(){
+ const completing=!done(item)
+ if(completing){
+   data.done.push(item)
+   if(!data.days.includes(dayKey()))data.days.push(dayKey())
+ }else data.done=data.done.filter(id=>id!==item)
+ save()
+ render(false)
+ if(completing)react('cheer',progress()===100?'Trilha completa! Você foi até o fim!':count(currentLesson.mi)===4?'Módulo completo! Parabéns por terminar as quatro aulas.':'Boa! Você concluiu mais uma aula.')
+ if(completing)notice(progress()===100?'Parabéns! Você concluiu a trilha de TypeScript.':count(currentLesson.mi)===4?'Módulo completo! Veja suas conquistas.':'Aula concluída! Seu progresso foi atualizado.')
+ else notice('Aula marcada como pendente.')
+}
+function mark(btn){
+ const {id}=btn.dataset
+ data.saved=saved(id)?data.saved.filter(a=>a!==id):[...data.saved,id]
+ save()
+ if(route==='favoritos')render(false)
+ else{
+  const label=saved(id)?'Remover dos favoritos':'Favoritar'
+  btn.classList.toggle('marked',saved(id))
+  btn.title=label
+  btn.setAttribute('aria-label',label)
+  btn.setAttribute('aria-pressed',String(saved(id)))
+  btn.innerHTML=icon('bookmark',19,saved(id)?'solid':'')+'<span>'+(saved(id)?'Favoritado':'Favoritar')+'</span>'
+ }
+ if(saved(id))react('wave',id[0]==='r'?'Guardei essa indicação nos seus favoritos.':'Agora dá para revisar pelos Favoritos.',btn.closest('.module-card,.resource'))
+ notice(saved(id)?'Salvo em Favoritos.':'Removido dos favoritos.')
+}
+async function copyCode(btn){
+ const code=$('code',btn.closest('.snippet'))
+ try {await navigator.clipboard.writeText(code.textContent);notice('Código copiado.')}
+ catch {
+   const selection=window.getSelection()
+   selection.selectAllChildren(code)
+   let ok=false
+   try {ok=document.execCommand('copy')} catch{}
+   notice(ok?'Código copiado.':'Código selecionado. Use a opção Copiar.')
+ }
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-action]'),a=e.target.closest('a')
+ if(a?.classList.contains('skip')){e.preventDefault();main.focus();return}
+ if(!e.target.closest('.profile-button'))toggleProfile(false)
+ if(a?.hash && a.getAttribute('href')===location.hash){e.preventDefault();render();return}
+ if(!btn)return
+ const d=btn.dataset
+ switch(d.action){
+   case 'prev':scrollRail(rail-1);break
+   case 'next':scrollRail(rail+1);break
+   case 'profile':toggleProfile();break
+   case 'bookmark':mark(btn);break
+   case 'edit':openProfile();break
+   case 'settings':openSettings();break
+   case 'ask-reset':
+     modal('Reiniciar progresso?',`<p>As aulas ficarão pendentes. A sequência, as respostas e as conquistas serão apagadas. Seus favoritos, comentários, avaliações e rascunhos serão mantidos.</p><div class="controls"><button data-action="close" class="button secondary">Cancelar</button><button data-action="reset" class="button primary">Reiniciar</button></div>`)
+     break
+   case 'reset':
+     Object.assign(data,{done:[],days:[],answers:{},last:null})
+     save()
+     dialog.close()
+     if(route!=='inicio')location.hash='inicio'
+     else render()
+     notice('Progresso reiniciado.')
+     break
+   case 'streak':{
+     const n=streak()
+     modal('Sequência de estudos',`<div class="streak-detail"><img src="assets/flame.svg" width="48" alt="">${n} ${n===1?'dia':'dias'}</div><p>${data.days.includes(dayKey())?'Você já estudou hoje! Volte amanhã para continuar.':'Conclua uma aula hoje para '+(n?'manter':'iniciar')+' sua sequência.'}</p><a class="button primary" href="#conquistas">Ver conquistas</a>`)
+     break
+   }
+   case 'close':dialog.close();break
+   case 'filter':filter=d.value;updateResults();react(route==='biblioteca'?'read':'point',({Livros:'Que tal um capítulo por dia?',Sites:'O Playground deixa você testar os exemplos na hora.',YouTube:'Pause o vídeo e escreva o código comigo!',Básico:'Comece por variáveis e tipos.',Intermediário:'Vamos explorar classes e genéricos?',Avançado:'No último módulo, você vai testar seu próprio catálogo de livros.'})[filter]||'Vamos escolher o próximo assunto?');break
+   case 'clear':filter='Todos';search='';$('#search').value='';updateResults();break
+   case 'pause-yumi':
+     data.quiet=!data.quiet
+     setMotion(data.quiet)
+     save()
+     notice(data.quiet?'Movimentos da Yumi pausados.':'A Yumi voltou a passear.')
+     break
+   case 'fact':nextFact();break
+   case 'clock':nextFact(true);break
+   case 'voice':speak();break
+   case 'rate':rate();break
+   case 'score':data.stars[item]=+d.score;save();render(false);notice('Avaliação salva.');break
+   case 'copy':copyCode(btn);react('point','Experimente mudar um valor e prever o resultado.');break
+   case 'finish':finish();break
+   case 'tab':tab=d.tab;render(false);break
+   case 'delete-note':
+    modal('Excluir comentário?',`<p>Essa ação é permanente.</p><div class="controls"><button class="button secondary" data-action="close">Cancelar</button><button class="button primary" data-action="remove" data-index="${d.index}">Excluir</button></div>`);break
+   case 'remove':data.notes[item].splice(+d.index,1);save();render(false);notice('Comentário excluído.');break
+   case 'answer':
+     data.answers[item]=+d.option
+     save()
+     $('#quiz').innerHTML=quizBlock()
+     if(+d.option===currentLesson.quiz.correct)react('cheer','Resposta certa! Você mandou bem.')
+     else react('read','Vamos tentar de novo? Leia a explicação antes de escolher.')
+     $('#quiz [aria-pressed="true"]').focus({preventScroll:true})
+     break
+ }
+})
+document.addEventListener('input',e=>{
+ const el=e.target
+ if(el.id==='search'){search=el.value;updateResults()}
+ if(el.id==='draft'){
+   data.drafts[item]=el.value
+   save()
+   $('#draft-status').textContent=persisted&&el.value?'Rascunho salvo neste navegador.':''
+   if($('.try-code'))$('.try-code').href=playground(withContext(el.value,undefined,true))
+ }
+ if(el.id==='quiet'){
+   data.quiet=el.checked
+   setMotion(data.quiet);save()
+ }
+})
+document.addEventListener('submit',e=>{
+ e.preventDefault()
+ const form=e.target,values=new FormData(form)
+ if(form.id==='user-form'){
+   data.name=values.get('name').trim()||'Aluno'
+   data.theme=+values.get('theme')
+   save();render(false);notice('Perfil atualizado.')
+ } else if(form.id==='note-form'){
+   const text=values.get('note').trim()
+   if(!text){notice('Escreva o comentário antes de salvar.');return}
+   data.notes[item]??=[]
+   data.notes[item].unshift({text,time:Date.now()})
+   save();render(false);notice('Comentário salvo.')
+ }
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleProfile(false)})
+window.addEventListener('hashchange',()=>render())
+window.addEventListener('resize',updateRail)
+window.addEventListener('pagehide',dismissTutor)
+window.addEventListener('pageshow',e=>{if(e.persisted)render(false)})
+render()
+if(!persisted)notice('Seu navegador desativou o armazenamento local.')
