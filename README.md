@@ -32,4 +32,4 @@ Abra [a página local](http://127.0.0.1:3000/).
 - `yumi.js` e `stage.js` controlam as falas e os movimentos da personagem.
 - `assets/` reúne as ilustrações, fontes, bibliotecas e licenças de terceiros.
 
-O GitHub Pages pode servir a raiz do repositório diretamente. O arquivo `.nojekyll` mantém os arquivos estáticos sem processamento pelo Jekyll.
+A cada envio para a branch `main`, o GitHub Actions publica os arquivos estáticos no GitHub Pages. O fluxo está em `.github/workflows/pages.yml`.
