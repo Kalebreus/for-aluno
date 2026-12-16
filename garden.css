@@ -158,10 +158,11 @@ body:has(input:focus,textarea:focus,pre:focus) .docked .sprite{pointer-events:no
 .course-link .art{flex-shrink:0}
 .card-info{flex:1}
 .card-info .meta{margin-top:auto}
-.art-setup,.art-types2,.art-inferencia{background-size:cover;background-position:center}
+.art-setup,.art-types2,.art-inferencia,.art-verificacao{background-size:cover;background-position:center}
 .art-setup{background-image:url(assets/instalacao.png)}
 .art-types2{background-image:url(assets/tipos-2.png)}
 .art-inferencia{background-image:url(assets/inferencia.png)}
+.art-verificacao{background-image:url(assets/verificacao.png)}
 .art.expanded{overflow:hidden;background-image:url(assets/extra.png);background-size:301% 102%;background-position:var(--x) center}
 .art.expanded::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(7px);transform:scale(1.04)}
 .art.expanded span{position:absolute;inset:0 21%;background:inherit;background-size:301% 115%;mask-image:linear-gradient(to right,transparent,#000 11%,#000 89%,transparent)}
@@ -257,4 +258,28 @@ dialog:has(.actions-grid) .motion-note{margin:15px 0 0}
  .lab-choices button{min-height:42px;padding:7px 9px}
  .lab-output pre{font-size:.875rem;padding:12px}
  .end-controls:has([data-action=advance]) .button{flex:1 1 100%}
+}
+
+/* Diagnósticos do exercício de verificação estática */
+.checker{padding:15px 17px;background:#f7f4ff;border:1px solid #e2d9f4;border-radius:15px;margin-top:10px}
+.checker-tools,.checker-tools h3{display:flex;align-items:center;gap:8px}
+.checker-tools{justify-content:space-between;flex-wrap:wrap}
+.checker-tools h3{font:650 1.08rem/1.35 var(--display);letter-spacing:-.015em;color:#47305f}
+.check-toggle{font-size:.875rem;min-height:40px;border-color:#d3bde8;padding:9px 14px;color:#593a80}
+.check-toggle[aria-pressed=false]{background:#e5d7fb}
+.check-toggle[aria-pressed=true]{background:#fff}
+.checker .check-status{font-size:.94rem;line-height:1.6;margin:9px 0 0}
+.checker[data-state=valid]{background:#e8faf1;border-color:#abdfc8}
+.checker[data-state=valid] .check-status{color:#145640}
+.checker[data-state=problem]{background:#fff4f0;border-color:#f3cfca}
+.check-problems button{display:grid;gap:5px;width:100%;margin-top:12px;padding:13px 15px;line-height:1.5;text-align:left;background:#fff;border-radius:10px;border:1px solid #edc5c2;color:#562c3a;font-size:.92rem;overflow-wrap:anywhere}
+.check-problems button:hover{border-color:#bc6774}
+.check-problems button strong{color:#993346}
+.check-problems button small{font-weight:580;color:#604964;font-size:.88rem}
+#draft:has(+.checker){tab-size:2;scroll-margin:60px}
+@media(max-width:530px){
+ .checker{padding:13px}
+ .checker-tools{gap:12px}
+ .check-toggle{width:100%;min-height:44px}
+ .check-problems button{padding:11px}
 }

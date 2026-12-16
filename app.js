@@ -4,6 +4,8 @@ import { advanced } from './content/advanced.js'
 import { setup } from './content/setup.js'
 import { types2 } from './content/types2.js'
 import { inference } from './content/inference.js'
+import { checking } from './content/checking.js'
+import { checkerPanel, mountChecker } from './checker.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
 import { icon } from './icons.js'
@@ -18,8 +20,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,inference,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2','inferencia',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,checking,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia','verificacao',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -326,6 +328,7 @@ function completion(full=false){
 }
 function lessonBody(){
  const l=currentLesson
+ const draft=data.drafts[item]??l.starter??''
  return `<div class="explanation">
    <p class="intro">${rich(l.intro)}</p>
    ${l.sections.map((s,idx)=>`<section>
@@ -338,8 +341,9 @@ function lessonBody(){
      <h2>Agora é sua vez</h2>
      <p>${rich(l.exercise)}</p>
      <label for="draft">Seu código</label>
-     <textarea id="draft" spellcheck="false" autocapitalize="off" rows="5" placeholder="// Escreva sua solução em TypeScript">${escape(data.drafts[item]||'')}</textarea>
-     <div class="practice-tools"><small id="draft-status">${data.drafts[item]?'Rascunho salvo neste navegador.':''}</small>${usesLocalFiles()?'Use os dois arquivos locais desta aula.':link(playground(withContext(data.drafts[item]||'',undefined,true)),'Testar no Playground '+icon('external-link',16),'text-link try-code')}</div>
+     <textarea id="draft" spellcheck="false" autocapitalize="off" rows="${l.starter?Math.max(5,l.starter.split('\n').length):5}" placeholder="// Escreva sua solução em TypeScript">${escape(draft)}</textarea>
+     ${l.starter?checkerPanel():''}
+     <div class="practice-tools"><small id="draft-status">${data.drafts[item]?'Rascunho salvo neste navegador.':''}</small>${usesLocalFiles()?'Use os dois arquivos locais desta aula.':link(playground(withContext(draft,undefined,true)),'Testar no Playground '+icon('external-link',16),'text-link try-code')}</div>
      <details><summary>Ver uma solução</summary>${codeBlock(l.solution)}</details>
    </section>
    <section id="quiz">${quizBlock()}</section>
@@ -416,6 +420,7 @@ function render(top=true){
  header()
  main.className='wrap '+route
  main.innerHTML=pages[route]()
+ mountChecker()
  const title=$('h1',main)?.textContent||'Favoritos'
  document.title=(route==='inicio'?'TypeScript':title)+' · For Aluno'
  if(route==='inicio'){

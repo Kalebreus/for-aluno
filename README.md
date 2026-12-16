@@ -1,6 +1,6 @@
 # For Aluno
 
-Trilha gratuita de TypeScript em português, com 60 aulas em 15 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
+Trilha gratuita de TypeScript em português, com 64 aulas em 16 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
 
 **[Abrir o For Aluno](https://kalebreus.github.io/for-aluno/)** · [Primeira aula](https://kalebreus.github.io/for-aluno/#aula/1) · [Biblioteca](https://kalebreus.github.io/for-aluno/#biblioteca)
 
@@ -12,6 +12,12 @@ Trilha gratuita de TypeScript em português, com 60 aulas em 15 módulos. A dupl
 4. Construa um catálogo de livros, experimente a programação no navegador e escreva testes automatizados. No projeto integrador, monte um plano de estudos.
 
 A sequência inicial inclui [Instalação e primeiros passos de uso](https://kalebreus.github.io/for-aluno/#modulo/2), [Entenda os tipos no TypeScript, parte 1](https://kalebreus.github.io/for-aluno/#modulo/3) e [parte 2](https://kalebreus.github.io/for-aluno/#modulo/4). No módulo 5, [Tipagem explícita e inferência de tipo](https://kalebreus.github.io/for-aluno/#modulo/5), compare declarações e verifique os resultados no Playground.
+
+## Verificação de tipos
+
+No [módulo 6](https://kalebreus.github.io/for-aluno/#modulo/6), vá até **Agora é sua vez** e escolha **Ativar verificação**. Cada exercício começa com um erro de propósito. Selecione uma mensagem para localizar o trecho e edite o código. Use o Playground para executar a solução e conferir a lógica.
+
+A análise usa TypeScript 5.9.3 em um Web Worker local. O verificador usa um arquivo virtual com modo estrito, `noUncheckedIndexedAccess` e as bibliotecas de ES2022 e do navegador. O arquivo de análise é baixado sob demanda. O código digitado permanece no navegador durante a análise. O verificador não executa o código, não lê o sistema de arquivos e não resolve pacotes externos.
 
 ## As duas Yumis
 
@@ -38,6 +44,7 @@ Abra [a página local](http://127.0.0.1:3000/).
 - `content/` contém o material das aulas e as recomendações de estudo.
 - `app.js` gerencia a navegação, os exercícios e o progresso.
 - `yumi.js`, `stage.js`, `motions.js` e `rotation.js` controlam as falas, o revezamento e os movimentos das mentoras.
+- `checker.js` e `type-worker.js` conectam os exercícios ao compilador. Para recriar o conteúdo pré-compilado de `assets/typescript/`, execute `npm install --no-save --package-lock=false typescript@5.9.3 esbuild@0.25.12` e depois `node scripts/prepare-checker.cjs`.
 - `assets/` reúne as ilustrações, fontes, bibliotecas e licenças de terceiros.
 
 A cada envio para a branch `main`, o GitHub Actions publica os arquivos estáticos no GitHub Pages. O fluxo está em `.github/workflows/pages.yml`.
