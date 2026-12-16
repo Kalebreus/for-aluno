@@ -3,6 +3,7 @@ import { middle } from './content/middle.js'
 import { advanced } from './content/advanced.js'
 import { setup } from './content/setup.js'
 import { types2 } from './content/types2.js'
+import { inference } from './content/inference.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
 import { icon } from './icons.js'
@@ -17,8 +18,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -275,6 +276,41 @@ function codeBlock(code,lang='TypeScript',section){
    <button data-action="copy" title="Copiar código">${icon('copy',16)}Copiar</button></div>
    <pre tabindex="0"><code>${highlighted}</code></pre></div>`
 }
+// Seis casos fixos. Cada combinação pode ser conferida no Playground.
+const labValues=['"concluida"','"concluído"','42']
+function comparison(explicit=false,value=0){
+ const annotation=explicit?': "pendente" | "concluído"':''
+ const source=`let estado${annotation} = "pendente";\nestado = ${labValues[value]};`
+ const accepted=value===1||(!explicit&&value===0)
+ const explanation=value===2?'O valor 42 é um número. As duas declarações exigem texto.'
+  :value===1?'O texto "concluído" atende às duas declarações.'
+  :explicit?'A união só aceita "pendente" ou "concluído". A grafia muda o valor.'
+  :'O tipo inferido é string. A palavra "concluida" passa na verificação e falha no filtro do aplicativo.'
+ return `<pre tabindex="0"><code>${escape(source)}</code></pre>
+  <div class="lab-result ${accepted?'accepted':'rejected'}">
+    ${icon(accepted?'circle-check':'circle-x',19)}
+    <div><strong>${accepted?'O TypeScript aceita':'Erro de tipo'}</strong>${explanation}</div>
+  </div>
+  ${link(playground(source),'Conferir no Playground '+icon('external-link',15),'text-link')}`
+}
+function typeLab(){
+ const group=(id,label,choices)=>`<div class="lab-choices" role="group" aria-labelledby="label-${id}" id="${id}">
+   <b id="label-${id}">${label}</b>${choices.map((choice,i)=>`<button type="button" data-action="compare" data-index="${i}" aria-pressed="${i===0}">${escape(choice)}</button>`).join('')}
+ </div>`
+ return `<div class="type-lab" aria-labelledby="lab-heading" role="group">
+  <h3 id="lab-heading">${icon('square-terminal',22)}Compare as declarações</h3>
+  <p>Troque a declaração ou o valor e observe o que o compilador aceita.</p>
+  ${group('declaration','Tipo',['Inferido','Explícito'])}
+  ${group('assignment','Valor',labValues)}
+  <div class="lab-output" aria-live="polite" aria-atomic="true">${comparison()}</div>
+ </div>`
+}
+function changeComparison(button){
+ const group=button.closest('.lab-choices')
+ for(const option of group.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button))
+ const selected=id=>Number($(id+' [aria-pressed="true"]').dataset.index)
+ $('.lab-output').innerHTML=comparison(selected('#declaration')===1,selected('#assignment'))
+}
 function quizBlock(){
  const q=currentLesson.quiz, picked=data.answers[item]
  const pass=picked===q.correct
@@ -285,6 +321,7 @@ function quizBlock(){
 }
 function completion(full=false){
  const complete=done(item)
+ if(full&&!complete&&item<lessons.length-1)return `<button type="button" class="button primary" data-action="advance">${icon('check',18)}Concluir e avançar</button>`
  return `<button class="finish button ${complete?'checked':full?'primary':'secondary'}" data-action="finish" aria-pressed="${complete}" title="${complete?'Desmarcar conclusão':'Marcar aula como concluída'}">${icon(complete?'circle-check':'check',18)}${complete?'Concluído':full?'Concluir aula':'Marcar como concluído'}</button>`
 }
 function lessonBody(){
@@ -295,6 +332,7 @@ function lessonBody(){
      <h2>${rich(s.heading)}</h2><p>${rich(s.body)}</p>
      ${s.code?codeBlock(s.code,s.language,idx):''}
      ${s.explain?`<p>${rich(s.explain)}</p>`:''}
+     ${s.compareTypes?typeLab():''}
    </section>`).join('')}
    <section class="practice">
      <h2>Agora é sua vez</h2>
@@ -309,7 +347,7 @@ function lessonBody(){
      ${l.links.map(r=>link(r.url,icon('external-link',17)+escape(r.title),'reference')).join('')}
    </section>
   </div>
-  <div class="end-controls">${completion(true)}${item+1<lessons.length?`<a class="button secondary" href="#aula/${item+2}">Próxima aula ${icon('chevron-right',18)}</a>`:`<a class="button secondary" href="#conquistas">Ver conquistas</a>`}</div>`
+  <div class="end-controls">${completion(true)}${item+1<lessons.length?`<a class="button secondary" href="#aula/${item+2}">${done(item)?'Próxima aula':'Avançar sem concluir'} ${icon('chevron-right',18)}</a>`:`<a class="button secondary" href="#conquistas">Ver conquistas</a>`}</div>`
 }
 function discussion(){
  return `<div class="discussion">
@@ -439,13 +477,19 @@ function updateResults(){
  $$('.chips button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===filter)))
  $('#results').innerHTML=results()
 }
-function finish(){
+function finish(advance=false){
+ if(advance&&done(item))return
  const completing=!done(item)
  if(completing){
    data.done.push(item)
    if(!data.days.includes(dayKey()))data.days.push(dayKey())
  }else data.done=data.done.filter(id=>id!==item)
  save()
+ if(advance){
+   location.hash='aula/'+(item+2)
+   notice(count(currentLesson.mi)===4?'Módulo completo! Vamos ao próximo.':'Aula concluída! Progresso salvo.')
+   return
+ }
  render(false)
  if(completing)react(count(currentLesson.mi)===4?'stars':'cheer',progress()===100?'Trilha completa! Você foi até o fim!':count(currentLesson.mi)===4?'Módulo completo! Parabéns por terminar as quatro aulas.':'Boa! Você concluiu mais uma aula.')
  if(completing)notice(progress()===100?'Parabéns! Você concluiu a trilha de TypeScript.':count(currentLesson.mi)===4?'Módulo completo! Veja suas conquistas.':'Aula concluída! Seu progresso foi atualizado.')
@@ -536,6 +580,8 @@ document.addEventListener('click',e=>{
    case 'rate':rate();break
    case 'score':data.stars[item]=+d.score;save();render(false);notice('Avaliação salva.');break
    case 'copy':copyCode(btn);react('point','Experimente mudar um valor e prever o resultado.');break
+   case 'compare':changeComparison(btn);break
+   case 'advance':finish(true);break
    case 'finish':finish();break
    case 'tab':tab=d.tab;render(false);break
    case 'delete-note':

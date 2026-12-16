@@ -1,6 +1,6 @@
 # For Aluno
 
-Trilha gratuita de TypeScript em português, com 56 aulas em 14 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
+Trilha gratuita de TypeScript em português, com 60 aulas em 15 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
 
 **[Abrir o For Aluno](https://kalebreus.github.io/for-aluno/)** · [Primeira aula](https://kalebreus.github.io/for-aluno/#aula/1) · [Biblioteca](https://kalebreus.github.io/for-aluno/#biblioteca)
 
@@ -8,10 +8,10 @@ Trilha gratuita de TypeScript em português, com 56 aulas em 14 módulos. A dupl
 
 1. Comece por **Entendendo o TypeScript** ou escolha um módulo na trilha.
 2. Explore o código, escreva uma solução e teste os exemplos compatíveis no TypeScript Playground.
-3. Responda à pergunta de revisão e marque a aula como concluída.
+3. Responda à pergunta de revisão. Use **Concluir e avançar** para registrar o progresso e seguir para a próxima aula.
 4. Construa um catálogo de livros, experimente a programação no navegador e escreva testes automatizados. No projeto integrador, monte um plano de estudos.
 
-A sequência inicial inclui [Instalação e primeiros passos de uso](https://kalebreus.github.io/for-aluno/#modulo/2) e [Entenda os tipos no TypeScript, parte 1](https://kalebreus.github.io/for-aluno/#modulo/3) e [parte 2](https://kalebreus.github.io/for-aluno/#modulo/4).
+A sequência inicial inclui [Instalação e primeiros passos de uso](https://kalebreus.github.io/for-aluno/#modulo/2), [Entenda os tipos no TypeScript, parte 1](https://kalebreus.github.io/for-aluno/#modulo/3) e [parte 2](https://kalebreus.github.io/for-aluno/#modulo/4). No módulo 5, [Tipagem explícita e inferência de tipo](https://kalebreus.github.io/for-aluno/#modulo/5), compare declarações e verifique os resultados no Playground.
 
 ## As duas Yumis
 
