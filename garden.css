@@ -158,11 +158,12 @@ body:has(input:focus,textarea:focus,pre:focus) .docked .sprite{pointer-events:no
 .course-link .art{flex-shrink:0}
 .card-info{flex:1}
 .card-info .meta{margin-top:auto}
-.art-setup,.art-types2,.art-inferencia,.art-verificacao{background-size:cover;background-position:center}
+.art-setup,.art-types2,.art-inferencia,.art-verificacao,.art-tuplas{background-size:cover;background-position:center}
 .art-setup{background-image:url(assets/instalacao.png)}
 .art-types2{background-image:url(assets/tipos-2.png)}
 .art-inferencia{background-image:url(assets/inferencia.png)}
 .art-verificacao{background-image:url(assets/verificacao.png)}
+.art-tuplas{background-image:url(assets/tuplas.png)}
 .art.expanded{overflow:hidden;background-image:url(assets/extra.png);background-size:301% 102%;background-position:var(--x) center}
 .art.expanded::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(7px);transform:scale(1.04)}
 .art.expanded span{position:absolute;inset:0 21%;background:inherit;background-size:301% 115%;mask-image:linear-gradient(to right,transparent,#000 11%,#000 89%,transparent)}
@@ -282,4 +283,27 @@ dialog:has(.actions-grid) .motion-note{margin:15px 0 0}
  .checker-tools{gap:12px}
  .check-toggle{width:100%;min-height:44px}
  .check-problems button{padding:11px}
+}
+
+/* Comparação de posições entre um array e uma tupla. */
+.tuple-lab .lab-choices button{min-height:42px}
+.tuple-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;list-style:none;margin:18px 0 14px}
+.tuple-slots li{display:grid;justify-items:center;gap:5px;border:1px solid #dcd2ee;border-radius:13px;padding:12px 4px;background:#fff}
+.tuple-slots span{font-size:.85rem;color:var(--sub)}
+.tuple-slots strong{font:700 1.1rem/1.5 ui-monospace,Consolas,monospace;color:var(--dark)}
+.tuple-slots small{display:flex;align-items:center;gap:3px;font-size:.89rem;font-weight:650;color:#126349}
+.tuple-slots li.mismatch{background:#fff7f4;border-color:#e3aca6}
+.tuple-slots .mismatch :is(small,strong){color:#96384a}
+.tuple-lab .lab-result{border-radius:12px;margin-top:9px;padding:11px 13px}
+@media(max-width:530px){
+ .tuple-lab .lab-choices button{flex:1 1 100%}
+ .tuple-slots{gap:5px}
+ .tuple-slots li{padding:9px 2px}
+ .tuple-slots strong{font-size:clamp(.78rem,3.6vw,1rem)}
+ .tuple-slots small,.tuple-slots span{font-size:.79rem}
+ .tuple-slots small{gap:1px}
+}
+@media(max-width:370px){
+ .tuple-slots{grid-template-columns:1fr}
+ .tuple-slots li{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 6px}
 }

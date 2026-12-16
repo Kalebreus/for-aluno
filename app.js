@@ -5,6 +5,7 @@ import { setup } from './content/setup.js'
 import { types2 } from './content/types2.js'
 import { inference } from './content/inference.js'
 import { checking } from './content/checking.js'
+import { tuples } from './content/tuples.js'
 import { checkerPanel, mountChecker } from './checker.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
@@ -20,8 +21,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,inference,checking,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2','inferencia','verificacao',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -313,6 +314,54 @@ function changeComparison(button){
  const selected=id=>Number($(id+' [aria-pressed="true"]').dataset.index)
  $('.lab-output').innerHTML=comparison(selected('#declaration')===1,selected('#assignment'))
 }
+function tupleComparison({swapped=false,short=false}={}){
+ const values=swapped?[25,'Beto']:['Beto',25]
+ if(!short)values.push(true)
+ const types=['string','number','boolean']
+ const literal='['+values.map(value=>JSON.stringify(value)).join(', ')+']'
+ const code=`const lista: (string | number | boolean)[] = ${literal};\nconst sessao: [string, number, boolean] = ${literal};`
+ const positions=types.map((type,i)=>{
+   const missing=i>=values.length
+   const matches=typeof values[i]===type
+   return `<li class="${matches?'fits':'mismatch'}">
+     <span>Índice ${i}</span>
+     <strong>${missing?'Ausente':escape(JSON.stringify(values[i]))}</strong>
+     <small>${icon(matches?'check':'x',15)}${type}</small>
+   </li>`
+ }).join('')
+ const errors=[]
+ if(swapped)errors.push('O índice 0 pede texto e o índice 1 pede um número.')
+ if(short)errors.push('Falta o booleano no índice 2.')
+ const result=(name,explanation,ok)=>`<div class="lab-result ${ok?'accepted':'rejected'}">
+   ${icon(ok?'circle-check':'circle-x',18)}
+   <div><strong>${name} · ${ok?'Sem erro':'Erro de tipo'}</strong>${explanation}</div>
+ </div>`
+ return `<ol class="tuple-slots" start="0" aria-label="Valores e tipos esperados pela tupla">${positions}</ol>
+  ${result('Array','Todos os valores pertencem aos tipos permitidos, em qualquer ordem.',true)}
+  ${result('Tupla',errors.length?errors.join(' '):'Os três valores estão nas posições esperadas.',!errors.length)}
+  ${link(playground(code),'Comparar no Playground '+icon('external-link',15),'text-link')}`
+}
+function tupleLab(){
+ return `<div class="type-lab tuple-lab" role="group" aria-labelledby="tuple-heading">
+   <h3 id="tuple-heading">${icon('layers-3',22)}Array ou tupla?</h3>
+   <p>Troque os valores ou remova o último item. Compare o que cada tipo aceita para a mesma lista.</p>
+   <div class="lab-choices">
+    <button type="button" data-action="tuple-swap" aria-pressed="false">Inverter nome e minutos</button>
+    <button type="button" data-action="tuple-remove">Remover último item</button>
+   </div>
+   <div class="lab-output" aria-live="polite" aria-atomic="true">${tupleComparison()}</div>
+ </div>`
+}
+function changeTuple(button){
+ const lab=button.closest('.tuple-lab')
+ const flip=$('[data-action="tuple-swap"]',lab)
+ const remove=$('[data-action="tuple-remove"]',lab)
+ if(button===flip)flip.setAttribute('aria-pressed',String(flip.getAttribute('aria-pressed')!=='true'))
+ if(button===remove)remove.dataset.short=String(remove.dataset.short!=='true')
+ const short=remove.dataset.short==='true'
+ remove.textContent=short?'Repor último item':'Remover último item'
+ $('.lab-output',lab).innerHTML=tupleComparison({swapped:flip.getAttribute('aria-pressed')==='true',short})
+}
 function quizBlock(){
  const q=currentLesson.quiz, picked=data.answers[item]
  const pass=picked===q.correct
@@ -336,6 +385,7 @@ function lessonBody(){
      ${s.code?codeBlock(s.code,s.language,idx):''}
      ${s.explain?`<p>${rich(s.explain)}</p>`:''}
      ${s.compareTypes?typeLab():''}
+     ${s.compareTuple?tupleLab():''}
    </section>`).join('')}
    <section class="practice">
      <h2>Agora é sua vez</h2>
@@ -586,6 +636,8 @@ document.addEventListener('click',e=>{
    case 'score':data.stars[item]=+d.score;save();render(false);notice('Avaliação salva.');break
    case 'copy':copyCode(btn);react('point','Experimente mudar um valor e prever o resultado.');break
    case 'compare':changeComparison(btn);break
+   case 'tuple-swap':
+   case 'tuple-remove':changeTuple(btn);break
    case 'advance':finish(true);break
    case 'finish':finish();break
    case 'tab':tab=d.tab;render(false);break
