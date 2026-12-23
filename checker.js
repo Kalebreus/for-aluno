@@ -7,7 +7,9 @@ const tips={
   2493:'Os índices começam em zero. Em uma tupla com três itens, o último índice é 2.',
   2540:'Crie um novo registro com o valor atualizado para preservar o original.',
   2551:'Confira a grafia na declaração do objeto.',
-  2741:'Procure a propriedade obrigatória que falta no objeto.'
+  2741:'Procure a propriedade obrigatória que falta no objeto.',
+  7006:'Indique o tipo que o parâmetro deve receber. Pense nas operações feitas com ele.',
+  18046:'Antes de acessar o valor, confira seu tipo. Para objetos, descarte null e verifique a presença da propriedade.'
 }
 
 export function checkerPanel(){

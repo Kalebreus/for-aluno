@@ -158,12 +158,13 @@ body:has(input:focus,textarea:focus,pre:focus) .docked .sprite{pointer-events:no
 .course-link .art{flex-shrink:0}
 .card-info{flex:1}
 .card-info .meta{margin-top:auto}
-.art-setup,.art-types2,.art-inferencia,.art-verificacao,.art-tuplas{background-size:cover;background-position:center}
+.art-setup,.art-types2,.art-inferencia,.art-verificacao,.art-tuplas,.art-any{background-size:cover;background-position:center}
 .art-setup{background-image:url(assets/instalacao.png)}
 .art-types2{background-image:url(assets/tipos-2.png)}
 .art-inferencia{background-image:url(assets/inferencia.png)}
 .art-verificacao{background-image:url(assets/verificacao.png)}
 .art-tuplas{background-image:url(assets/tuplas.png)}
+.art-any{background-image:url(assets/any.webp)}
 .art.expanded{overflow:hidden;background-image:url(assets/extra.png);background-size:301% 102%;background-position:var(--x) center}
 .art.expanded::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(7px);transform:scale(1.04)}
 .art.expanded span{position:absolute;inset:0 21%;background:inherit;background-size:301% 115%;mask-image:linear-gradient(to right,transparent,#000 11%,#000 89%,transparent)}
@@ -246,7 +247,10 @@ dialog:has(.actions-grid) .motion-note{margin:15px 0 0}
 .lab-choices button{border:1px solid #ded6ef;color:var(--dark);background:white;border-radius:10px;font-size:.9rem;font-weight:650;min-height:38px;padding:7px 12px}
 .lab-choices button[aria-pressed=true]{background:#e3d5fa;color:#432a64;border-color:#a88acb}
 .lab-choices button:hover{border-color:#8864b5}
-#assignment button{font-family:ui-monospace,Consolas,monospace}
+#assignment button,.any-lab .lab-choices button{font-family:ui-monospace,Consolas,monospace}
+.any-lab .lab-choices b{min-width:65px}
+.any-lab .lab-result:first-of-type{border-radius:0}
+.any-lab .lab-result+.lab-result{border-top:2px solid #fff}
 .lab-output pre{background:#302b42;color:#fff;font-size:.92rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:12px 12px 0 0}
 .lab-result{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-radius:0 0 12px 12px;font-size:.94rem;line-height:1.6}
 .lab-result .icon{margin-top:3px}

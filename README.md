@@ -1,6 +1,6 @@
 # For Aluno
 
-Trilha gratuita de TypeScript em português, com 68 aulas em 17 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
+Trilha gratuita de TypeScript em português, com 72 aulas em 18 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
 
 **[Abrir o For Aluno](https://kalebreus.github.io/for-aluno/)** · [Primeira aula](https://kalebreus.github.io/for-aluno/#aula/1) · [Biblioteca](https://kalebreus.github.io/for-aluno/#biblioteca)
 
@@ -15,9 +15,11 @@ A sequência inicial inclui [Instalação e primeiros passos de uso](https://kal
 
 O [módulo 7 sobre tuplas](https://kalebreus.github.io/for-aluno/#modulo/7) permite trocar elementos de lugar, remover o último item e comparar o resultado com o de um array. As quatro aulas incluem [exemplos oficiais no Playground](https://www.typescriptlang.org/pt/play#example/tuples) e exercícios sobre posições, elementos opcionais, quantidade variável e leitura com `readonly`.
 
+No [módulo 8 sobre `any`](https://kalebreus.github.io/for-aluno/#modulo/8), experimente imprimir um [crachá](https://kalebreus.github.io/for-aluno/#aula/29) com um nome, um número ou um valor ausente. Compare `any` e `unknown` com e sem uma verificação de tipo. Depois, corrija um placar de pontos e valide os dados recebidos de uma biblioteca antiga.
+
 ## Verificação de tipos
 
-Nos módulos [6](https://kalebreus.github.io/for-aluno/#modulo/6) e [7](https://kalebreus.github.io/for-aluno/#modulo/7), vá até **Agora é sua vez** e escolha **Ativar verificação**. Cada exercício começa com um erro de propósito. Selecione uma mensagem para localizar o trecho e edite o código. Use o Playground para executar a solução e conferir a lógica.
+Nos módulos [6](https://kalebreus.github.io/for-aluno/#modulo/6), [7](https://kalebreus.github.io/for-aluno/#modulo/7) e [8](https://kalebreus.github.io/for-aluno/#modulo/8), vá até **Agora é sua vez** e escolha **Ativar verificação**. Cada exercício começa com um erro de propósito. Selecione uma mensagem para localizar o trecho e edite o código. Use o Playground para executar a solução e conferir a lógica.
 
 A análise usa TypeScript 5.9.3 em um Web Worker local. O verificador usa um arquivo virtual com modo estrito, `noUncheckedIndexedAccess` e as bibliotecas de ES2022 e do navegador. O arquivo de análise é baixado sob demanda. O código digitado permanece no navegador durante a análise. O verificador não executa o código, não lê o sistema de arquivos e não resolve pacotes externos.
 
