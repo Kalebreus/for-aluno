@@ -7,6 +7,7 @@ import { inference } from './content/inference.js'
 import { checking } from './content/checking.js'
 import { tuples } from './content/tuples.js'
 import { anyType } from './content/any.js'
+import { functions, messageCode } from './content/functions.js'
 import { checkerPanel, mountChecker } from './checker.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
@@ -22,8 +23,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,functions,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any','funcoes',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -303,7 +304,7 @@ function labChoices(id,label,choices){
  </div>`
 }
 function typeLab(){
- return `<div class="type-lab" aria-labelledby="lab-heading" role="group">
+ return `<div class="type-lab" data-lab="inference" aria-labelledby="lab-heading" role="group">
   <h3 id="lab-heading">${icon('square-terminal',22)}Compare as declarações</h3>
   <p>Troque a declaração ou o valor e observe o que o compilador aceita.</p>
   ${labChoices('declaration','Tipo',['Inferido','Explícito'])}
@@ -311,12 +312,17 @@ function typeLab(){
   <div class="lab-output" aria-live="polite" aria-atomic="true">${comparison()}</div>
  </div>`
 }
+const comparisons={
+ inference:(mode,index)=>comparison(mode===1,index),
+ any:anyComparison,
+ calls:callComparison
+}
 function changeComparison(button){
  const group=button.closest('.lab-choices')
  for(const option of group.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button))
  const lab=group.closest('.type-lab')
  const [mode,value]=$$('.lab-choices [aria-pressed="true"]',lab).map(option=>Number(option.dataset.index))
- $('.lab-output',lab).innerHTML=lab.classList.contains('any-lab')?anyComparison(mode,value):comparison(mode===1,value)
+ $('.lab-output',lab).innerHTML=comparisons[lab.dataset.lab](mode,value)
 }
 const badgeInputs=[42,'Beto',null]
 function anyComparison(mode=0,index=0){
@@ -345,12 +351,50 @@ console.log(cracha(${JSON.stringify(input)}));`
   ${link(playground(code),'Conferir no Playground '+icon('external-link',15),'text-link')}`
 }
 function anyLab(){
- return `<div class="type-lab any-lab" role="group" aria-labelledby="badge-heading">
+ return `<div class="type-lab any-lab" data-lab="any" role="group" aria-labelledby="badge-heading">
    <h3 id="badge-heading">${icon('square-terminal',22)}O que sai no crachá?</h3>
    <p>Escolha o tipo e a entrada. Compare a análise do TypeScript com o que aconteceria se o JavaScript rodasse, mesmo com um erro de tipo.</p>
    ${labChoices('badge-type','Tipo',['any','unknown','unknown + typeof'])}
    ${labChoices('badge-input','Entrada',badgeInputs.map(input=>JSON.stringify(input)))}
    <div class="lab-output" aria-live="polite" aria-atomic="true">${anyComparison()}</div>
+ </div>`
+}
+const callNames=['Beto','Ana',42]
+const callStates=[false,true,'false',undefined]
+function callComparison(nameIndex=0,stateIndex=0){
+ const name=callNames[nameIndex], state=callStates[stateIndex]
+ const args=(state===undefined?[name]:[name,state]).map(value=>JSON.stringify(value))
+ const call='recado('+args.join(', ')+')'
+ const code=messageCode+'\n\nconsole.log('+call+');'
+ let error,detail,invalid
+ if(state===undefined){
+  error='TS2554 · Falta um argumento'
+  detail='A função exige dois argumentos. Informe também se a aula foi concluída.'
+ }else if(typeof name!=='string'){
+  invalid=0
+  error='TS2345 · Confira o primeiro argumento'
+  detail='O parâmetro nome espera texto. Escolha o nome do aluno em vez do número 42.'
+ }else if(typeof state!=='boolean'){
+  invalid=1
+  error='TS2345 · Confira o segundo argumento'
+  detail='O valor "false" é texto. Para indicar uma aula pendente, use false sem aspas.'
+ }else{
+  detail=(state?'Parabéns, ':'Continue, ')+name+'!'
+ }
+ const highlighted=args.map((arg,i)=>i===invalid?`<mark>${escape(arg)}</mark>`:escape(arg)).join(', ')
+ return `<pre tabindex="0"><code>recado(${highlighted})</code></pre>
+   <div class="lab-result ${error?'rejected':'accepted'}">
+     ${icon(error?'circle-x':'circle-check',19)}
+     <div><strong>${error||'Retorno · string'}</strong>${escape(detail)}</div>
+   </div>
+   ${link(playground(code),'Conferir no Playground '+icon('external-link',15),'text-link')}`
+}
+function callLab(){
+ return `<div class="type-lab call-lab" data-lab="calls" role="group" aria-labelledby="call-heading">
+   <h3 id="call-heading">${icon('square-terminal',22)}Que recado a Yumi vai enviar?</h3>
+   ${labChoices('call-name','nome: string',callNames.map(name=>JSON.stringify(name)))}
+   ${labChoices('call-state','concluiu: boolean',callStates.map(state=>state===undefined?'Omitir':JSON.stringify(state)))}
+   <div class="lab-output" aria-live="polite" aria-atomic="true">${callComparison()}</div>
  </div>`
 }
 function tupleComparison({swapped=false,short=false}={}){
@@ -426,6 +470,7 @@ function lessonBody(){
      ${s.compareTypes?typeLab():''}
      ${s.compareTuple?tupleLab():''}
      ${s.compareAny?anyLab():''}
+     ${s.compareCalls?callLab():''}
    </section>`).join('')}
    <section class="practice">
      <h2>Agora é sua vez</h2>

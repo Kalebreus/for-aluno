@@ -4,9 +4,11 @@ const welcome='O TypeScript verifica este arquivo no navegador, sem executar seu
 const tips={
   2322:'Compare o tipo do valor com o tipo declarado pela variável.',
   2345:'Compare o argumento da chamada com o parâmetro da função.',
+  2366:'Verifique o retorno de cada caminho, inclusive quando a condição do if é falsa.',
   2493:'Os índices começam em zero. Em uma tupla com três itens, o último índice é 2.',
   2540:'Crie um novo registro com o valor atualizado para preservar o original.',
   2551:'Confira a grafia na declaração do objeto.',
+  2554:'Conte os argumentos da chamada e confira quais parâmetros são obrigatórios.',
   2741:'Procure a propriedade obrigatória que falta no objeto.',
   7006:'Indique o tipo que o parâmetro deve receber. Pense nas operações feitas com ele.',
   18046:'Antes de acessar o valor, confira seu tipo. Para objetos, descarte null e verifique a presença da propriedade.'
