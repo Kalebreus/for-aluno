@@ -8,6 +8,7 @@ import { checking } from './content/checking.js'
 import { tuples } from './content/tuples.js'
 import { anyType } from './content/any.js'
 import { functions, messageCode } from './content/functions.js'
+import { unions } from './content/unions.js'
 import { checkerPanel, mountChecker } from './checker.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
@@ -23,8 +24,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,functions,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any','funcoes',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,functions,unions,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any','funcoes','unions',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -315,7 +316,8 @@ function typeLab(){
 const comparisons={
  inference:(mode,index)=>comparison(mode===1,index),
  any:anyComparison,
- calls:callComparison
+ calls:callComparison,
+ unions:unionComparison
 }
 function changeComparison(button){
  const group=button.closest('.lab-choices')
@@ -397,6 +399,40 @@ function callLab(){
    <div class="lab-output" aria-live="polite" aria-atomic="true">${callComparison()}</div>
  </div>`
 }
+const quickOptions=['15','25','"livre"']
+const unionTypes=[['number','string'],['number','"livre"'],quickOptions]
+const unionValues=[10,15,25,0,'25','livre',true]
+function unionComparison(typeIndex=0,valueIndex=0){
+ const types=unionTypes[typeIndex],value=unionValues[valueIndex]
+ const literal=JSON.stringify(value)
+ const match=types.find(t=>t===typeof value||t===literal)
+ const onMenu=quickOptions.includes(literal)
+ const code=`type Opcao = ${types.join(' | ')};\nconst escolha: Opcao = ${literal};`
+ const typeInfo=!match?`O valor ${literal} não corresponde a nenhuma das alternativas.`
+   :match===literal?`A união inclui o literal ${literal}.`
+   :`O valor ${literal} tem o tipo ${match}, uma das alternativas da união.`
+ const menuInfo=onMenu?(value==='livre'?'Sessão sem alarme.':`Sessão de ${value} minutos.`)
+   :value==='25'?'O botão usa o número 25. Com aspas, o valor é texto.'
+   :'O menu só oferece 15, 25 e "livre".'
+ return `<pre tabindex="0"><code>${escape(code)}</code></pre>
+   <div class="lab-result ${match?'accepted':'rejected'}">
+    ${icon(match?'circle-check':'circle-x',19)}
+    <div><strong>TypeScript · ${match?'Valor aceito':'Erro TS2322'}</strong>${escape(typeInfo)}</div>
+   </div>
+   <div class="lab-result ${onMenu?'accepted':'unavailable'}">
+    ${icon('clock-3',19)}
+    <div><strong>Menu rápido · ${onMenu?'Opção disponível':'Indisponível'}</strong>${escape(menuInfo)}</div>
+   </div>
+   ${link(playground(code),'Conferir no Playground '+icon('external-link',15),'text-link')}`
+}
+function unionLab(){
+ return `<div class="type-lab union-lab" data-lab="unions" role="group" aria-labelledby="union-heading">
+   <h3 id="union-heading">${icon('clock-3',22)}Qual união representa o menu?</h3>
+   ${labChoices('union-type','Tipo',unionTypes.map(types=>types.join(' | ')))}
+   ${labChoices('union-value','Valor',unionValues.map(value=>JSON.stringify(value)))}
+   <div class="lab-output" aria-live="polite" aria-atomic="true">${unionComparison()}</div>
+ </div>`
+}
 function tupleComparison({swapped=false,short=false}={}){
  const values=swapped?[25,'Beto']:['Beto',25]
  if(!short)values.push(true)
@@ -471,6 +507,7 @@ function lessonBody(){
      ${s.compareTuple?tupleLab():''}
      ${s.compareAny?anyLab():''}
      ${s.compareCalls?callLab():''}
+     ${s.compareUnions?unionLab():''}
    </section>`).join('')}
    <section class="practice">
      <h2>Agora é sua vez</h2>
