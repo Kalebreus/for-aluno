@@ -1,6 +1,6 @@
 # For Aluno
 
-Trilha gratuita de TypeScript em português, com 80 aulas em 20 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
+Trilha gratuita de TypeScript em português, com 84 aulas em 21 módulos. A dupla de mentoras Yumi acompanha os estudos em pixel art, comenta exemplos e reage aos exercícios.
 
 **[Abrir o For Aluno](https://kalebreus.github.io/for-aluno/)** · [Primeira aula](https://kalebreus.github.io/for-aluno/#aula/1) · [Biblioteca](https://kalebreus.github.io/for-aluno/#biblioteca)
 
@@ -21,9 +21,11 @@ No [módulo 9, Tipagem em funções](https://kalebreus.github.io/for-aluno/#modu
 
 No [módulo 10 sobre tipos de união](https://kalebreus.github.io/for-aluno/#modulo/10), experimente [os controles do temporizador](https://kalebreus.github.io/for-aluno/#aula/37) para descobrir qual união representa as opções do menu. Depois, organize uma lista de sessões e valide a duração recebida por link.
 
+No [módulo 11 sobre type aliases](https://kalebreus.github.io/for-aluno/#modulo/11), [compare os códigos de cliente e produto](https://kalebreus.github.io/for-aluno/#aula/41) antes e depois de uma atribuição. Aprenda a reutilizar o tipo em funções e pedidos e a distinguir identificadores pela origem.
+
 ## Verificação de tipos
 
-Nos módulos [6](https://kalebreus.github.io/for-aluno/#modulo/6) a [10](https://kalebreus.github.io/for-aluno/#modulo/10), vá até **Agora é sua vez** e escolha **Ativar verificação**. Cada exercício começa com um erro de propósito. Selecione uma mensagem para localizar o trecho e edite o código. Use o Playground para executar a solução e conferir a lógica.
+Nos módulos [6](https://kalebreus.github.io/for-aluno/#modulo/6) a [11](https://kalebreus.github.io/for-aluno/#modulo/11), vá até **Agora é sua vez** e escolha **Ativar verificação**. Cada exercício começa com um erro de propósito. Selecione uma mensagem para localizar o trecho e edite o código. Use o Playground para executar a solução e conferir a lógica.
 
 A análise usa TypeScript 5.9.3 em um Web Worker local. O verificador usa um arquivo virtual com modo estrito, `noUncheckedIndexedAccess` e as bibliotecas de ES2022 e do navegador. O arquivo de análise é baixado sob demanda. O código digitado permanece no navegador durante a análise. O verificador não executa o código, não lê o sistema de arquivos e não resolve pacotes externos.
 

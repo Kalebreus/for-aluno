@@ -9,6 +9,7 @@ import { tuples } from './content/tuples.js'
 import { anyType } from './content/any.js'
 import { functions, messageCode } from './content/functions.js'
 import { unions } from './content/unions.js'
+import { aliases, assignmentExample, initialIds, newId } from './content/aliases.js'
 import { checkerPanel, mountChecker } from './checker.js'
 import { practice } from './content/practice.js'
 import { resources } from './content/resources.js'
@@ -24,8 +25,8 @@ const main = $('#conteudo')
 const dialog = $('#dialog')
 main.insertAdjacentHTML('afterend',tutor())
 const key = 'for-aluno:typescript:v1'
-const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,functions,unions,basic[2],...middle,...advanced,...practice]
-const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any','funcoes','unions',2,3,4,5,6,7,8,9,10,11]
+const modules = [basic[0],setup,basic[1],types2,inference,checking,tuples,anyType,functions,unions,aliases,basic[2],...middle,...advanced,...practice]
+const artIds = [0,'setup',1,'types2','inferencia','verificacao','tuplas','any','funcoes','unions','aliases',2,3,4,5,6,7,8,9,10,11]
 const lessons = modules.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l, mi, li, id:mi*4+li})))
 const levels = ['Básico','Intermediário','Avançado']
 const views = [['inicio','house','Início'],['trilha','map','Minha trilha'],['biblioteca','library-big','Biblioteca'],['conquistas','trophy','Conquistas']]
@@ -317,7 +318,8 @@ const comparisons={
  inference:(mode,index)=>comparison(mode===1,index),
  any:anyComparison,
  calls:callComparison,
- unions:unionComparison
+ unions:unionComparison,
+ aliases:aliasComparison
 }
 function changeComparison(button){
  const group=button.closest('.lab-choices')
@@ -433,6 +435,39 @@ function unionLab(){
    <div class="lab-output" aria-live="polite" aria-atomic="true">${unionComparison()}</div>
  </div>`
 }
+const aliasTargets=['idCustomer','idProduct']
+const aliasValues=[newId,101,'00198',true]
+function aliasComparison(targetIndex=0,valueIndex=0){
+ const target=aliasTargets[targetIndex],value=aliasValues[valueIndex]
+ const accepted=typeof value==='string'||typeof value==='number'
+ const detail=accepted?'As duas variáveis usam o mesmo tipo. A atribuição altera apenas '+target+'.'
+   :'O tipo id aceita números e textos. O valor true é booleano. A prévia mostra o que ocorreria se o JavaScript fosse executado.'
+ const records=initialIds.map((before,i)=>{
+   const selected=i===targetIndex
+   const after=selected?value:before
+   return `<div class="alias-record${selected?' selected':''}">
+     <div><strong>${i===0?'Cliente':'Produto'}</strong><span>${selected?'Alterado':'Sem mudança'}</span></div>
+     <dl><dt>Antes</dt><dd>${escape(JSON.stringify(before))}</dd>
+         <dt>Depois</dt><dd>${escape(JSON.stringify(after))}</dd></dl>
+   </div>`
+ }).join('')
+ return `<pre tabindex="0"><code>${target} = ${escape(JSON.stringify(value))};</code></pre>
+   <div class="lab-result ${accepted?'accepted':'rejected'}">
+    ${icon(accepted?'circle-check':'circle-x',19)}
+    <div><strong>TypeScript · ${accepted?'Atribuição aceita':'Erro TS2322'}</strong>${escape(detail)}</div>
+   </div>
+   <div class="alias-records" role="group" aria-label="Prévia em JavaScript">${records}</div>
+   ${link(playground(assignmentExample(target,value)),'Conferir no Playground '+icon('external-link',15),'text-link')}`
+}
+function aliasLab(){
+ return `<div class="type-lab alias-lab" data-lab="aliases" role="group" aria-labelledby="alias-heading">
+   <h3 id="alias-heading">${icon('square-terminal',22)}Cliente ou produto?</h3>
+   <p>Altere a última atribuição do exemplo. Cada teste começa com os mesmos dois códigos.</p>
+   ${labChoices('alias-target','Variável',aliasTargets)}
+   ${labChoices('alias-value','Valor',aliasValues.map(value=>JSON.stringify(value)))}
+   <div class="lab-output" aria-live="polite" aria-atomic="true">${aliasComparison()}</div>
+ </div>`
+}
 function tupleComparison({swapped=false,short=false}={}){
  const values=swapped?[25,'Beto']:['Beto',25]
  if(!short)values.push(true)
@@ -508,6 +543,7 @@ function lessonBody(){
      ${s.compareAny?anyLab():''}
      ${s.compareCalls?callLab():''}
      ${s.compareUnions?unionLab():''}
+     ${s.compareAliases?aliasLab():''}
    </section>`).join('')}
    <section class="practice">
      <h2>Agora é sua vez</h2>
